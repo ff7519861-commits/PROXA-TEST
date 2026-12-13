@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Espace travailleur · Proxa{% endblock %}
+{% block content %}
+<section class="page-shell dashboard">
+  <p class="eyebrow">Espace professionnel</p><h1>Bonjour {{ current_user.name }} 👋</h1>
+  <p class="hero-copy">Gère ton profil et réponds aux demandes des clients.</p>
+  {% if profile %}
+  <div class="profile-status-strip" aria-label="État du profil professionnel">
+    <span>Publication : {% if profile_public %}Visible{% elif profile.visible %}À compléter{% else %}Masquée par Proxa{% endif %}</span>
+    <span>Identité : {% if profile.identity_status == 'verified' %}Vérifiée{% elif profile.identity_status == 'pending' %}En cours{% elif profile.identity_status == 'rejected' %}Refusée{% else %}Non vérifiée{% endif %}</span>
+  </div>
+  {% endif %}
+  <div class="client-shortcuts">
+    <a class="dashboard-card" href="{{ url_for('edit_profile') }}"><div><p class="eyebrow">Profil professionnel</p><h2>{{ 'Modifier mon profil' if profile_complete else 'Créer ma page visible par les clients' }}</h2><p>{{ profile.trade_name or 'Ajoute ton métier, ta ville, tes coordonnées et ton tarif.' }}</p></div></a>
+    <a class="dashboard-card" href="{{ url_for('worker_requests') }}"><div><p class="eyebrow">Demandes</p><h2>Demandes de rendez-vous</h2><p>{{ bookings|length }} à venir ou récentes</p></div></a>
+    <a class="dashboard-card" href="{{ url_for('worker_rates') }}"><div><p class="eyebrow">Tarifs</p><h2>Gérer mes tarifs</h2><p>Sur devis, horaire, quotidien ou personnalisé.</p></div></a>
+    <a class="dashboard-card" href="{{ url_for('worker_clients') }}"><div><p class="eyebrow">Clients</p><h2>Mes clients</h2><p>Retrouver les personnes qui ont envoyé une demande.</p></div></a>
+    <a class="dashboard-card" href="{{ url_for('worker_settings') }}"><div><p class="eyebrow">Paramètres</p><h2>Disponibilité et préférences</h2><p>Gérer mon statut professionnel.</p></div></a>
+    <a class="dashboard-card" href="{{ url_for('messages') }}"><div><p class="eyebrow">Messagerie</p><h2>Mes conversations</h2><p>Échange avec tes clients.</p></div></a>
+    <a class="dashboard-card" href="{{ url_for('notifications') }}"><div><p class="eyebrow">Notifications</p><h2>Centre de notifications</h2><p>Demandes et mises à jour de compte.</p></div></a>
+    {% if profile_public %}
+      <a class="dashboard-card" href="{{ url_for('profil_travailleur', id=profile.id) }}"><div><p class="eyebrow">Page publique</p><h2>Voir ma page client</h2><p>Consulte le profil que les clients peuvent découvrir.</p></div></a>
+    {% elif profile %}
+      <article class="dashboard-card"><div><p class="eyebrow">Page publique</p><h2>{{ 'Masquée' if not profile.visible else 'En préparation' }}</h2><p>{% if profile.visible %}Complète les informations essentielles pour rendre ta page accessible aux clients.{% else %}Ta page n’est pas actuellement affichée aux clients.{% endif %}</p></div></article>
+    {% endif %}
+  </div>
+  <section class="dashboard-section">
+    <div class="section-heading"><h2>Demandes récentes</h2><a class="text-link" href="{{ url_for('worker_requests') }}">Toutes les demandes →</a></div>
+    {% if bookings %}
+      <div class="booking-list">{% for booking in bookings %}
+        <article class="booking-card"><div><h3>{{ booking.client.name }}</h3><p>{{ format_datetime(booking.requested_for) }}</p><p class="booking-status status-{{ booking.status }}">{% if booking.status == 'requested' %}En attente{% elif booking.status == 'accepted' %}Accepté{% elif booking.status == 'completed' %}Terminé{% elif booking.status == 'declined' %}Refusé{% else %}Annulé{% endif %}</p></div></article>
+      {% endfor %}</div>
+    {% else %}<p class="empty-inline">Aucune demande reçue pour le moment.</p>{% endif %}
+  </section>
+</section>
+{% endblock %}

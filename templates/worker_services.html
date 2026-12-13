@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Mes services · Proxa{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <p class="eyebrow">Espace travailleur</p><h1>Mes services</h1>
+  <form class="form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Quel métier exercez-vous ?
+      <input type="search" name="trade_name" maxlength="100" required list="job-suggestions"
+             value="{{ request.form.get('trade_name', profile.trade_name or '') }}"
+             placeholder="Rechercher un métier…">
+      <datalist id="job-suggestions"></datalist>
+    </label>
+    <button class="text-link smart-custom-job" type="button" data-custom-job>Mon métier n’est pas dans la liste</button>
+    <input type="hidden" name="category_slug" value="{{ request.form.get('category_slug', profile.category_slug or '') }}" data-job-category>
+    <input type="hidden" name="subcategory_slug" value="{{ request.form.get('subcategory_slug', profile.subcategory_slug or '') }}" data-job-subcategory>
+    <p class="form-hint" data-job-match>La catégorie est associée automatiquement.</p>
+    <label>Ville<input name="city" maxlength="80" required value="{{ request.form.get('city', profile.city or '') }}"></label>
+    <label>Zone desservie<input name="service_area" maxlength="200" value="{{ profile.service_area or '' }}"></label>
+    <label>Description<textarea name="bio" maxlength="2000" rows="5">{{ profile.bio or '' }}</textarea></label>
+    <label>Téléphone<input name="phone" maxlength="30" value="{{ profile.phone or '' }}"></label>
+    <label>WhatsApp<input name="whatsapp" maxlength="30" value="{{ profile.whatsapp or '' }}"></label>
+    <label>Tarification<select name="rate_type">{% for value, label in [('quote','Sur devis'),('fixed','Forfait'),('hour','À l’heure'),('day','À la journée'),('custom','Personnalisé')] %}<option value="{{ value }}" {% if profile.rate_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Tarif<input name="rate" maxlength="50" value="{{ profile.rate or '' }}"></label>
+    <button class="button primary" type="submit">Enregistrer mes services</button>
+  </form>
+</section>
+{% endblock %}

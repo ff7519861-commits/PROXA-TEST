@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Portfolio · Proxa{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <p class="eyebrow">Espace travailleur</p><h1>Compétences et portfolio</h1>
+  <p class="hero-copy">Ajoute tes compétences, ton expérience, des justificatifs professionnels et des liens vers tes réalisations. Ne téléverse pas de document d’identité ici.</p>
+  <form class="form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Compétences<input name="skills" maxlength="500" value="{{ profile.skills or '' }}"></label>
+    <label>Spécialisations<input name="specialization" maxlength="200" value="{{ profile.specialization or '' }}"></label>
+    <label>Expérience<textarea name="experience" maxlength="1000" rows="4">{{ profile.experience or '' }}</textarea></label>
+    <label>Certifications et justificatifs professionnels<textarea name="certifications" maxlength="2000" rows="4">{{ profile.certifications or '' }}</textarea></label>
+    <label>Liens des réalisations (une URL http(s) par ligne)<textarea name="portfolio_urls" maxlength="2000" rows="5">{{ profile.portfolio_urls or '' }}</textarea></label>
+    <button class="button primary" type="submit">Enregistrer mon portfolio</button>
+  </form>
+</section>
+{% endblock %}

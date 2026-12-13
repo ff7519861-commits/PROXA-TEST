@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Messagerie · Proxa{% endblock %}
+{% block content %}
+<section class="page-shell messages-page">
+  <a class="back-link" href="{{ url_for('dashboard') }}">← Retour à mon espace</a>
+  <div class="messages-heading">
+    <div>
+      <p class="eyebrow">Messagerie</p>
+      <h1>Mes conversations</h1>
+    </div>
+  </div>
+
+  <div class="messaging-layout">
+    <aside class="conversation-list" aria-label="Liste des conversations">
+      {% if participants %}
+        {% for participant in participants %}
+          <a class="conversation-item {{ 'is-active' if conversation and conversation.id == participant.user.id }}"
+             href="{{ url_for('conversation', user_id=participant.user.id) }}">
+            <span class="conversation-avatar" aria-hidden="true">{{ participant.user.name[:1]|upper }}</span>
+            <span class="conversation-summary">
+              <strong>{{ participant.user.name }}</strong>
+              <small>{{ participant.latest.body[:70] }}{% if participant.latest.body|length > 70 %}…{% endif %}</small>
+            </span>
+            {% if participant.unread %}<span class="conversation-unread">{{ participant.unread }}</span>{% endif %}
+          </a>
+        {% endfor %}
+      {% else %}
+        <p class="conversation-empty">Aucune conversation pour le moment.</p>
+      {% endif %}
+    </aside>
+
+    <section class="conversation-panel">
+      {% if conversation %}
+        <header class="conversation-header">
+          <div>
+            <strong>{{ conversation.name }}</strong>
+            <small>{{ 'Professionnel' if conversation.role == 'worker' else 'Client' }}</small>
+          </div>
+        </header>
+        <div class="message-history" id="message-history">
+          {% if conversation_messages %}
+            {% for message in conversation_messages %}
+              <article class="message-bubble {{ 'is-mine' if message.sender_id == current_user.id else 'is-theirs' }}">
+                <p>{{ message.body }}</p>
+                <time datetime="{{ message.created_at.isoformat() }}">{{ format_datetime(message.created_at) }}</time>
+              </article>
+            {% endfor %}
+          {% else %}
+            <p class="conversation-empty">Commence la conversation avec {{ conversation.name }}.</p>
+          {% endif %}
+        </div>
+        <form method="post" class="message-compose">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="message-body">Votre message</label>
+          <div class="message-compose-row">
+            <textarea id="message-body" name="body" maxlength="2000" rows="2" required placeholder="Écrire un message…"></textarea>
+            <button class="button primary" type="submit">Envoyer</button>
+          </div>
+        </form>
+      {% else %}
+        <div class="conversation-placeholder">
+          <span aria-hidden="true">✉</span>
+          <h2>Sélectionne une conversation</h2>
+          <p>Retrouve ici tes échanges avec les clients et les professionnels.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</section>
+{% endblock %}

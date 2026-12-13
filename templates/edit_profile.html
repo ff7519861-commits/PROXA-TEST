@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Modifier mon profil · Proxa{% endblock %}
+{% block content %}
+<section class="page-shell form-page">
+  {% set share_location_selected = request.form.get('share_location') == 'on' if request.method == 'POST' else profile.latitude is not none and profile.longitude is not none %}
+  <a class="back-link" href="{{ url_for('dashboard') }}">← Retour à mon espace</a>
+  <p class="eyebrow">Espace professionnel</p>
+  <h1>Mon profil professionnel</h1>
+  <p class="hero-copy">Ces informations seront visibles par les clients dans l’annuaire Proxa.</p>
+
+  <form method="post" class="form profile-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="smart-job-section">
+      <label for="primary-job">Quel métier exercez-vous ?
+        <input type="search" id="primary-job" name="trade_name" maxlength="100" required
+               list="job-suggestions"
+               value="{{ request.form.get('trade_name', profile.trade_name or '') }}"
+               placeholder="Rechercher un métier…">
+        <datalist id="job-suggestions"></datalist>
+      </label>
+      <button class="text-link smart-custom-job" type="button" data-custom-job>Mon métier n’est pas dans la liste</button>
+      <input type="hidden" name="category_slug" value="{{ request.form.get('category_slug', profile.category_slug or '') }}" data-job-category>
+      <input type="hidden" name="subcategory_slug" value="{{ request.form.get('subcategory_slug', profile.subcategory_slug or '') }}" data-job-subcategory>
+      <p class="form-hint" data-job-match>La catégorie sera associée automatiquement lorsque tu choisirais un métier connu.</p>
+    </div>
+    <label>Quels services proposez-vous ?
+      <textarea name="skills" rows="3" maxlength="500" data-job-services
+                placeholder="Ex. Réparation de fuites, installation sanitaire">{{ request.form.get('skills', profile.skills or '') }}</textarea>
+    </label>
+    <label>Métiers secondaires (facultatif)
+      <input type="text" name="specialization" maxlength="200"
+             value="{{ request.form.get('specialization', profile.specialization or '') }}"
+             placeholder="Ex. Technicien climatique, installateur solaire">
+      <span class="form-hint">Sépare plusieurs métiers secondaires par des virgules.</span>
+    </label>
+    <label>Ville ou quartier
+      <input type="text" name="city" maxlength="80" required
+             value="{{ request.form.get('city', profile.city or '') }}"
+             placeholder="Ex. Delmas, Pétion-Ville">
+    </label>
+    <fieldset class="location-sharing">
+      <legend>Position GPS (facultatif)</legend>
+      <p class="form-hint">Avec ton accord, Proxa garde une position approximative (environ 100 m) pour aider les clients à trier les professionnels proches. Elle n’est pas affichée sur ton profil public.</p>
+      <input type="hidden" name="latitude" value="{{ request.form.get('latitude', profile.latitude if profile.latitude is not none else '') }}">
+      <input type="hidden" name="longitude" value="{{ request.form.get('longitude', profile.longitude if profile.longitude is not none else '') }}">
+      <label class="checkbox-label">
+        <input type="checkbox" name="share_location" {{ 'checked' if share_location_selected }}>
+        J’autorise Proxa à utiliser ma position approximative pour le tri
+      </label>
+      <button class="button secondary" type="button" data-capture-profile-location>Enregistrer ma position GPS</button>
+      <p class="form-hint" data-profile-location-status aria-live="polite">
+        {% if request.method == 'POST' and not share_location_selected %}
+          La position GPS sera supprimée si tu enregistres ces modifications.
+        {% elif profile.latitude is not none and profile.longitude is not none %}
+          Position GPS enregistrée.
+        {% else %}
+          La ville renseignée reste utilisée si tu ne partages pas ta position.
+        {% endif %}
+      </p>
+    </fieldset>
+    <label>Comment fixes-tu ton tarif ?
+      <select name="rate_type" id="rate-type" data-rate-type required>
+        <option value="quote" {{ 'selected' if request.form.get('rate_type', profile.rate_type) == 'quote' }}>Sur devis</option>
+        <option value="fixed" {{ 'selected' if request.form.get('rate_type', profile.rate_type) == 'fixed' }}>Prix fixe par prestation (HTG)</option>
+        <option value="hour" {{ 'selected' if request.form.get('rate_type', profile.rate_type) == 'hour' }}>Prix par heure (HTG)</option>
+        <option value="day" {{ 'selected' if request.form.get('rate_type', profile.rate_type) == 'day' }}>Prix par jour (HTG)</option>
+        {% if profile.rate_type == 'custom' %}
+          <option value="custom" {{ 'selected' if request.form.get('rate_type', profile.rate_type) == 'custom' }}>Ancien tarif personnalisé</option>
+        {% endif %}
+      </select>
+    </label>
+    <label id="rate-label" data-rate-label>Montant en HTG
+      <span class="rate-input-wrap">
+        <input type="text" name="rate" maxlength="50" inputmode="decimal" data-rate-amount
+             value="{{ request.form.get('rate', profile.rate or '') }}"
+             placeholder="Ex. 1500">
+        <span class="rate-currency">HTG</span>
+      </span>
+    </label>
+    <p class="form-hint" data-rate-hint>Choisis « Sur devis » si tu préfères discuter du prix avec le client. Les paiements se font directement avec toi.</p>
+    <label>Zones desservies (facultatif)
+      <input type="text" name="service_area" maxlength="200"
+             value="{{ request.form.get('service_area', profile.service_area or '') }}"
+             placeholder="Ex. Delmas, Pétion-Ville, Tabarre">
+    </label>
+    <label>Description de tes services
+      <textarea name="bio" rows="5" maxlength="2000"
+                placeholder="Présente ton expérience et les services que tu proposes.">{{ request.form.get('bio', profile.bio or '') }}</textarea>
+    </label>
+    <label>Téléphone (facultatif)
+      <input type="tel" name="phone" maxlength="30"
+             value="{{ request.form.get('phone', profile.phone or '') }}"
+             placeholder="+509 0000 0000" autocomplete="tel">
+    </label>
+    <label>WhatsApp avec indicatif pays (facultatif)
+      <input type="tel" name="whatsapp" maxlength="30"
+             value="{{ request.form.get('whatsapp', profile.whatsapp or '') }}"
+             placeholder="+509 0000 0000" autocomplete="tel">
+    </label>
+    <p class="form-hint">Ajoute au moins un numéro avec indicatif pays, par exemple +509. Il sera visible sur ton profil public.</p>
+    <label>Lien vers ta photo de profil (facultatif)
+      <input type="url" name="photo" maxlength="200"
+             value="{{ request.form.get('photo', profile.photo or '') }}"
+             placeholder="https://…">
+    </label>
+    <label>Expérience professionnelle (facultatif)
+      <textarea name="experience" rows="3" maxlength="1000" placeholder="Présente tes expériences principales.">{{ request.form.get('experience', profile.experience or '') }}</textarea>
+    </label>
+    <label>Liens vers le portfolio (facultatif)
+      <textarea name="portfolio_urls" rows="2" maxlength="2000" placeholder="Une URL par ligne vers tes réalisations.">{{ request.form.get('portfolio_urls', profile.portfolio_urls or '') }}</textarea>
+    </label>
+    <label>Certifications professionnelles (facultatif, non requises pour vérifier ton identité)
+      <textarea name="certifications" rows="2" maxlength="2000" placeholder="Titres professionnels ou liens vers des justificatifs.">{{ request.form.get('certifications', profile.certifications or '') }}</textarea>
+    </label>
+    <label>Statut de disponibilité
+      <select name="availability_status">
+        {% set current_status = request.form.get('availability_status', profile.availability_status or 'available') %}
+        <option value="available" {{ 'selected' if current_status == 'available' }}>Disponible</option>
+        <option value="busy" {{ 'selected' if current_status == 'busy' }}>Occupé</option>
+        <option value="unavailable" {{ 'selected' if current_status == 'unavailable' }}>Indisponible</option>
+      </select>
+    </label>
+    <label class="checkbox-label">
+      <input type="checkbox" name="accepts_emergency" {{ 'checked' if profile.accepts_emergency }}>
+      J’accepte les interventions urgentes
+    </label>
+    <label class="checkbox-label">
+      <input type="checkbox" name="available" {{ 'checked' if profile.available }}>
+      J’accepte de recevoir de nouvelles demandes
+    </label>
+    <button class="button primary" type="submit">Enregistrer mon profil</button>
+  </form>
+</section>
+{% endblock %}

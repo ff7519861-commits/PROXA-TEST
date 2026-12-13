@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Carte des professionnels · Proxa{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}
+{% block content %}
+<section class="page-shell map-page">
+  <div class="map-navigation">
+    <a class="back-link" href="{{ previous_url }}">← Retour au profil précédent</a>
+    <a class="button secondary map-close" href="{{ previous_url }}">Fermer la carte</a>
+  </div>
+  <div class="map-heading">
+    <div>
+      <p class="eyebrow">Recherche locale</p>
+      <h1>Professionnels autour de vous</h1>
+      <p class="hero-copy">Seules les positions approximatives autorisées par les professionnels sont affichées.</p>
+    </div>
+  </div>
+
+  <div class="map-toolbar">
+    <button class="button primary" type="button" data-map-geolocate data-location-enabled="{{ 'true' if location_allowed else 'false' }}">Me localiser</button>
+    <button class="button secondary" type="button" data-map-live-track data-location-enabled="{{ 'true' if location_allowed else 'false' }}" aria-pressed="false">Suivre ma position</button>
+    <form class="map-filter-form" method="get" action="{{ url_for('map_view') }}">
+      {% if user_location %}
+        <input type="hidden" name="lat" value="{{ user_location[0] }}">
+        <input type="hidden" name="lon" value="{{ user_location[1] }}">
+      {% endif %}
+      <label>Recherche
+        <input type="search" name="q" value="{{ query }}" placeholder="Métier, nom, zone">
+      </label>
+      <label>Catégorie
+        <select name="categorie">
+          <option value="">Toutes les catégories</option>
+          {% for category in categories %}
+            <option value="{{ category.slug }}" {{ 'selected' if categorie == category.slug }}>{{ category.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Rayon
+        <select data-map-radius name="rayon">
+          <option value="" {% if not radius %}selected{% endif %}>Tous les professionnels</option>
+          <option value="1" {% if radius == '1' %}selected{% endif %}>1 km</option>
+          <option value="5" {% if radius == '5' %}selected{% endif %}>5 km</option>
+          <option value="10" {% if radius == '10' %}selected{% endif %}>10 km</option>
+          <option value="20" {% if radius == '20' %}selected{% endif %}>20 km</option>
+        </select>
+      </label>
+      <button class="button secondary" type="submit">Filtrer</button>
+    </form>
+    <span class="location-filter-status" data-map-location-status aria-live="polite"></span>
+  </div>
+
+  <div id="proxa-map"
+       data-markers='{{ markers|tojson }}'
+       data-center='{{ center|tojson }}'
+       data-highlighted="{{ highlighted_id or '' }}"
+       data-user-location='{{ user_location|tojson if user_location else 'null' }}'
+       aria-label="Carte des professionnels"></div>
+  <p class="map-privacy-note">Les marqueurs représentent uniquement les positions que les professionnels ont choisi de partager. La ville seule ne crée pas de repère exact.</p>
+
+  <div class="map-results">
+    {% if markers %}
+      {% for marker in markers %}
+        <article class="map-result-card">
+          <div>
+            <h2>{{ marker.name }}</h2>
+            <p>{{ marker.trade }} · {{ marker.city }}{% if marker.country %}, {{ marker.country }}{% endif %}</p>
+            {% if marker.distance is not none %}<p>{{ marker.distance }} km</p>{% endif %}
+          </div>
+          <div class="card-actions">
+            <a class="button secondary" href="{{ marker.profile_url }}">Voir le profil</a>
+            <a class="button primary" target="_blank" rel="noopener noreferrer"
+               href="https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&to={{ marker.latitude }},{{ marker.longitude }}">Itinéraire</a>
+          </div>
+        </article>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state map-empty-state">
+        <span aria-hidden="true">⌖</span>
+        <h2>Aucun emplacement partagé pour le moment</h2>
+        <p>Aucun professionnel n’a encore enregistré une position GPS visible. Aucun emplacement fictif n’est ajouté à la carte.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Proxa · Le bon professionnel près de vous{% endblock %}
+{% block description %}Découvrez des professionnels indépendants en Haïti, comparez leurs services et contactez-les directement.{% endblock %}
+
+{% block content %}
+<section class="home-hero home-hero-simple">
+  <div class="home-hero-inner">
+    <div class="home-hero-copy">
+      <p class="hero-kicker"><span></span> Les talents près de chez vous</p>
+      <h1>Le bon professionnel,<br><em>près de vous.</em></h1>
+      <p class="hero-description">Trouvez facilement un professionnel indépendant ou faites découvrir vos services partout en Haïti.</p>
+      <div class="hero-actions">
+        <a class="button primary" href="{{ url_for('professionals') }}">
+          <span aria-hidden="true">⌕</span> Trouver un professionnel <span aria-hidden="true">→</span>
+        </a>
+        <a class="button hero-outline" href="{{ url_for('register', role='worker') }}">Devenir professionnel</a>
+      </div>
+      <div class="hero-proof">
+        <span class="hero-proof-icon" aria-hidden="true">✓</span>
+        <span>Des profils avec coordonnées pour un contact direct</span>
+      </div>
+    </div>
+
+    <div class="hero-art" aria-label="Illustration des services disponibles sur Proxa">
+      <div class="hero-art-orbit orbit-one"></div>
+      <div class="hero-art-orbit orbit-two"></div>
+      <div class="hero-art-sun"></div>
+      <div class="hero-art-grid"></div>
+      <div class="hero-art-tool tool-one" aria-hidden="true">🔧</div>
+      <div class="hero-art-tool tool-two" aria-hidden="true">💻</div>
+      <div class="hero-art-tool tool-three" aria-hidden="true">🎨</div>
+      {% if professionnels_accueil %}
+        {% set featured = professionnels_accueil[0] %}
+        <a class="hero-profile-float" href="{{ url_for('profil_travailleur', id=featured.id) }}">
+          {% if featured.photo %}
+            <img src="{{ featured.photo }}" alt="" class="hero-profile-avatar">
+          {% else %}
+            <span class="hero-profile-avatar avatar-placeholder" aria-hidden="true">{{ featured.user.name[:1]|upper }}</span>
+          {% endif %}
+          <span class="hero-profile-text">
+            <small>Un profil près de chez vous</small>
+            <strong>{{ featured.user.name }}</strong>
+            <span>{{ featured.trade_name }} · {{ featured.city }}</span>
+          </span>
+          <span class="hero-profile-arrow" aria-hidden="true">↗</span>
+        </a>
+      {% else %}
+        <div class="hero-art-message">
+          <span aria-hidden="true">✦</span>
+          <strong>Les savoir-faire d’ici,<br>à portée de main.</strong>
+          <small>Découvrez les profils Proxa</small>
+        </div>
+      {% endif %}
+      <span class="hero-art-caption">Découvrir · Contacter · Réaliser</span>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

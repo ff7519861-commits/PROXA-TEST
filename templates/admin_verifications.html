@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Vérifications · Administration Proxa{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <p class="eyebrow">Administration</p><h1>Vérifications</h1>
+  <section class="dashboard-section"><h2>Anciennes demandes de vérification des compétences</h2>
+    <div class="report-list">{% for profile in profiles %}
+      <article class="report-card"><div><h3>{{ profile.user.name }} — {{ profile.trade_name or 'Métier non renseigné' }}</h3><p>Statut : {{ profile.verification_status }}</p><p>{{ profile.certifications or 'Aucun justificatif professionnel.' }}</p></div>
+      {% if profile.verification_status == 'pending' %}<div class="card-actions">
+        <form method="post" action="{{ url_for('update_verification', worker_id=profile.id, action='approve') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button primary" type="submit">Approuver</button></form>
+        <form method="post" action="{{ url_for('update_verification', worker_id=profile.id, action='reject') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button secondary" type="submit">Refuser</button></form>
+      </div>{% endif %}</article>
+    {% else %}<p class="empty-inline">Aucune demande professionnelle.</p>{% endfor %}</div>
+  </section>
+  <section class="dashboard-section"><h2>Vérification par carte d’identité</h2><p>Les certificats ne sont pas requis pour vérifier l’identité. Le contrôle de la carte se fait manuellement, hors de l’application : aucune copie n’est téléversée ni stockée par Proxa.</p>
+    {% for verification in identity_requests %}<article class="report-card">
+      <div><h3>{{ verification.worker.user.name }}</h3><p>{{ verification.worker.user.email }}{% if verification.worker.phone %} · {{ verification.worker.phone }}{% endif %}</p><p>Demande : {{ verification.status }} · {{ verification.created_at.strftime('%d/%m/%Y') }}</p></div>
+      {% if verification.document_storage_name %}
+        <div class="card-actions">
+          <a class="button secondary" href="{{ url_for('admin_identity_document', verification_id=verification.id) }}">Ouvrir le document privé</a>
+        </div>
+      {% endif %}
+      {% if verification.status == 'pending' %}<div class="card-actions">
+        <form method="post" action="{{ url_for('update_identity_verification', verification_id=verification.id, action='approve') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button primary" type="submit">Confirmer l’identité</button></form>
+        <form method="post" action="{{ url_for('update_identity_verification', verification_id=verification.id, action='reject') }}" class="verification-reject-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Motif obligatoire
+            <textarea name="rejection_reason" maxlength="500" rows="3" required placeholder="Explique clairement la raison du refus."></textarea>
+          </label>
+          <button class="button secondary" type="submit">Refuser</button>
+        </form>
+      </div>{% endif %}
+    </article>{% else %}<p class="empty-inline">Aucune demande de vérification d’identité.</p>{% endfor %}
+  </section>
+</section>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Vérification d’identité · Proxa{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <p class="eyebrow">Espace professionnel</p><h1>Vérification par carte d’identité</h1>
+  <p class="hero-copy">La vérification est facultative. Proxa demande uniquement une copie privée de la pièce pour permettre un examen réel par un administrateur autorisé. La pièce ne sera pas publiée sur ton profil.</p>
+  <article class="dashboard-section">
+    <h2>État actuel : {% if profile.identity_status == 'verified' %}Identité vérifiée{% elif profile.identity_status == 'pending' %}Demande en cours{% elif profile.identity_status == 'rejected' %}Vérification refusée{% else %}Non vérifiée{% endif %}</h2>
+    {% if identity_verification %}
+      <p>Dernière demande : {% if identity_verification.status == 'verified' %}Vérifiée{% elif identity_verification.status == 'pending' %}En cours{% else %}Refusée{% endif %} · {{ identity_verification.created_at.strftime('%d/%m/%Y') }}</p>
+      {% if identity_verification.status == 'rejected' and identity_verification.rejection_reason %}
+        <p class="verification-reason"><strong>Motif du refus :</strong> {{ identity_verification.rejection_reason }}</p>
+      {% endif %}
+    {% endif %}
+    <p>Formats acceptés : JPG, PNG ou PDF, 5 Mo maximum. L’équipe examinera réellement la demande.</p>
+    {% if profile.identity_status != 'verified' and profile.identity_status != 'pending' %}
+      <form method="post" enctype="multipart/form-data" class="form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Type de document
+          <select name="document_type" required>
+            <option value="">Choisir</option>
+            <option value="cin">Carte nationale d’identité</option>
+            <option value="passport">Passeport</option>
+            <option value="other">Autre document accepté</option>
+          </select>
+        </label>
+        <label>Document d’identité privé
+          <input type="file" name="identity_document" accept=".jpg,.jpeg,.png,.pdf" required>
+        </label>
+        <button class="button secondary" type="submit">Envoyer pour vérification</button>
+      </form>
+    {% endif %}
+  </article>
+  <p>Les certifications professionnelles restent facultatives et ne sont pas nécessaires pour vérifier ton identité.</p>
+</section>
+{% endblock %}

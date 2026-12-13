@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Notifications · Proxa{% endblock %}
+{% block content %}
+<section class="page-shell notifications-page">
+  <a class="back-link" href="{{ url_for('dashboard') }}">← Retour à mon espace</a>
+  <div class="notifications-heading">
+    <div>
+      <p class="eyebrow">Centre de notifications</p>
+      <h1>Notifications</h1>
+    </div>
+    {% if notifications %}
+      <form method="post" action="{{ url_for('mark_notifications_read') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button secondary" type="submit">Tout marquer comme lu</button>
+      </form>
+    {% endif %}
+  </div>
+
+  {% if notifications %}
+    <div class="notification-list">
+      {% for notification in notifications %}
+        <article class="notification-card {{ 'is-unread' if not notification.read_at }}">
+          <div class="notification-icon" aria-hidden="true">
+            {% if notification.kind == 'message' %}✉{% elif notification.kind == 'booking' %}▣{% elif notification.kind == 'review' %}★{% else %}•{% endif %}
+          </div>
+          <div class="notification-content">
+            <strong>{{ notification.title }}</strong>
+            {% if notification.body %}<p>{{ notification.body }}</p>{% endif %}
+            <time datetime="{{ notification.created_at.isoformat() }}">{{ format_datetime(notification.created_at) }}</time>
+          </div>
+          {% if notification.url %}
+            <form method="post" action="{{ url_for('mark_notification_read', notification_id=notification.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="next" value="{{ notification.url }}">
+              <button class="button secondary" type="submit">Consulter</button>
+            </form>
+          {% elif not notification.read_at %}
+            <form method="post" action="{{ url_for('mark_notification_read', notification_id=notification.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="button secondary" type="submit">Marquer comme lu</button>
+            </form>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="notifications-empty">
+      <span aria-hidden="true">🔔</span>
+      <h2>Aucune notification</h2>
+      <p>Les nouvelles activités de ton compte apparaîtront ici.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

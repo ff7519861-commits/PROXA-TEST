@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Statistiques · Administration Proxa{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <p class="eyebrow">Administration</p><h1>Statistiques</h1>
+  <div class="client-shortcuts">
+    {% for label, value in [('Comptes', stats.users), ('Comptes actifs', stats.active_users), ('Travailleurs', stats.workers), ('Clients', stats.clients), ('Profils visibles', stats.visible_profiles), ('Rendez-vous', stats.bookings), ('Avis', stats.reviews), ('Messages', stats.messages), ('Signalements', stats.reports)] %}
+      <article class="dashboard-card"><p class="eyebrow">{{ label }}</p><h2>{{ value }}</h2></article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Mes tarifs · Proxa{% endblock %}
+{% block content %}
+<section class="page-shell form-page">
+  <a class="back-link" href="{{ url_for('worker_dashboard') }}">← Tableau de bord professionnel</a>
+  <p class="eyebrow">Espace professionnel</p>
+  <h1>Gestion de mes tarifs</h1>
+  <p class="hero-copy">Choisis la manière dont tu présentes tes tarifs aux clients.</p>
+
+  <form method="post" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Mode de tarification
+      <select name="rate_type" required>
+        <option value="quote" {{ 'selected' if profile.rate_type == 'quote' }}>Sur devis</option>
+        <option value="fixed" {{ 'selected' if profile.rate_type == 'fixed' }}>Prix fixe par prestation</option>
+        <option value="hour" {{ 'selected' if profile.rate_type == 'hour' }}>Prix par heure</option>
+        <option value="day" {{ 'selected' if profile.rate_type == 'day' }}>Prix par jour</option>
+        <option value="custom" {{ 'selected' if profile.rate_type == 'custom' }}>Tarif personnalisé</option>
+      </select>
+    </label>
+    <label>Montant ou texte du tarif (facultatif pour les tarifs sur devis)
+      <input type="text" name="rate" maxlength="50" value="{{ profile.rate or '' }}" placeholder="Ex. 1500 HTG ou À partir de 1500 HTG">
+    </label>
+    <p class="form-hint">Les paiements se règlent directement entre le client et le professionnel.</p>
+    <button class="button primary" type="submit">Enregistrer mes tarifs</button>
+  </form>
+</section>
+{% endblock %}

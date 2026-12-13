@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Mes favoris · Proxa{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <a class="back-link" href="{{ url_for('client_dashboard') }}">← Espace client</a>
+  <p class="eyebrow">Espace client</p><h1>Mes favoris</h1>
+  {% if favorites %}
+    <div class="worker-grid">
+      {% for favorite in favorites %}
+        <article class="worker-card">
+          <div class="worker-details">
+            <span class="worker-badge">{{ favorite.worker.trade_name }}</span>
+            <h2 class="worker-name">{{ favorite.worker.user.name }}</h2>
+            <p class="worker-location">{{ favorite.worker.city }}{% if favorite.worker.country %}, {{ favorite.worker.country }}{% endif %}</p>
+            <a class="button secondary" href="{{ url_for('profil_travailleur', id=favorite.worker.id) }}">Voir le profil</a>
+          </div>
+          <form method="post" action="{{ url_for('toggle_favorite', worker_id=favorite.worker.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ url_for('client_favorites') }}">
+            <button class="button favorite-button" type="submit">Retirer ♥</button>
+          </form>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state"><h2>Pas encore de favoris</h2><p>Enregistre les professionnels que tu souhaites retrouver.</p><a class="button primary" href="{{ url_for('professionals') }}">Parcourir l’annuaire</a></div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Trouver un professionnel · Proxa{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}
+{% block content %}
+<section class="page-shell directory-page">
+  {% if highlighted_id and previous_url %}
+    <div class="profile-return-bar">
+      <a class="back-link" href="{{ previous_url }}">← Revenir au profil professionnel</a>
+    </div>
+  {% endif %}
+  <p class="eyebrow">Annuaire Proxa</p>
+  <h1>Trouver un professionnel</h1>
+  <p class="hero-copy">Recherche un service ou explore les professionnels disponibles près de toi.</p>
+
+  <form class="directory-filter form" method="get" action="{{ url_for('professionals') }}">
+    <label>Service ou nom
+      <input type="search" name="q" value="{{ query }}" placeholder="Ex. plomberie, coiffure" list="professional-suggestions" autocomplete="off">
+      <datalist id="professional-suggestions"></datalist>
+    </label>
+    <label>Métier
+      <input type="search" name="metier" value="{{ metier }}" placeholder="Ex. plombier">
+    </label>
+    <label>Ville ou quartier
+      <input type="search" name="ville" value="{{ ville }}" placeholder="Ex. Delmas">
+    </label>
+    <label>Catégorie
+      <select name="categorie">
+        <option value="">Toutes les catégories</option>
+        {% for category in categories %}
+          <option value="{{ category.slug }}" {{ 'selected' if categorie == category.slug }}>{{ category.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Sous-catégorie
+      <select name="sous_categorie">
+        <option value="">Toutes les sous-catégories</option>
+        {% for subcategory in subcategories %}
+          <option value="{{ subcategory.slug }}" {{ 'selected' if sous_categorie == subcategory.slug }}>{{ subcategory.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="checkbox-label"><input type="checkbox" name="disponible" value="1" {{ 'checked' if disponibles }}> Disponibles</label>
+    <label class="checkbox-label"><input type="checkbox" name="urgence" value="1" {{ 'checked' if urgence }}> Accepte les urgences</label>
+    <label>Trier par
+      <select name="sort">
+        <option value="">Nom</option>
+        <option value="notes" {{ 'selected' if sort == 'notes' }}>Mieux notés</option>
+        <option value="popular" {{ 'selected' if sort == 'popular' }}>Populaires</option>
+        <option value="new" {{ 'selected' if sort == 'new' }}>Nouveaux</option>
+        <option value="proche" {{ 'selected' if sort == 'proche' }}>À proximité</option>
+      </select>
+    </label>
+    <label>Rayon
+      <select name="rayon" data-map-radius>
+        <option value="">Toutes les distances</option>
+        <option value="1" {{ 'selected' if radius == '1' }}>1 km</option>
+        <option value="5" {{ 'selected' if radius == '5' }}>5 km</option>
+        <option value="10" {{ 'selected' if radius == '10' }}>10 km</option>
+        <option value="20" {{ 'selected' if radius == '20' }}>20 km</option>
+      </select>
+    </label>
+    <div class="card-actions">
+      <button class="button primary" type="submit">Rechercher</button>
+      <a class="button secondary" href="{{ url_for('professionals') }}">Réinitialiser</a>
+    </div>
+  </form>
+
+  <section class="directory-map-section" aria-label="Carte des professionnels">
+    <div class="directory-map-toolbar">
+      <div>
+        <p class="eyebrow">Carte interactive</p>
+        <h2>Professionnels autour de vous</h2>
+      </div>
+      <button class="button primary" type="button" data-map-geolocate data-location-enabled="{{ 'true' if location_allowed else 'false' }}">Ma position</button>
+    </div>
+    <div id="proxa-map"
+         data-markers='{{ map_markers|tojson }}'
+         data-center='{{ map_center|tojson }}'
+         data-center='{{ map_center|tojson }}'
+         data-highlighted="{{ highlighted_id or '' }}"
+         data-user-location='{{ user_location|tojson if user_location else 'null' }}'
+         aria-label="Carte des professionnels"></div>
+  </section>
+
+  <div class="section-heading directory-results-heading">
+    <h2>Professionnels</h2>
+    <span class="result-count">{{ pagination.total }} résultat{{ 's' if pagination.total != 1 else '' }}</span>
+  </div>
+  {% if travailleurs %}
+    {% set discovery_ids = namespace(value='') %}
+    {% for worker in travailleurs %}
+      {% set discovery_ids.value = discovery_ids.value ~ (',' if discovery_ids.value else '') ~ (worker.id|string) %}
+    {% endfor %}
+    <div class="popular-grid professionals-grid" id="directory-results-grid" data-directory-grid>
+      {% for worker in travailleurs %}
+        {% set category = categories|selectattr('slug', 'equalto', worker.category_slug)|first %}
+        <article class="popular-card professionals-grid-card" data-grid-card data-worker-id="{{ worker.id }}">
+          {% if current_user.is_authenticated and current_user.role in ['client', 'worker'] %}
+            <form class="favorite-control" method="post" action="{{ url_for('toggle_favorite', worker_id=worker.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <button type="submit" aria-label="Basculer {{ worker.user.name }} dans les favoris">
+                {{ '♥' if worker.id in favorites else '♡' }}
+              </button>
+            </form>
+          {% else %}
+            <a class="favorite-control"
+               href="{{ url_for('login', next=url_for('profil_travailleur', id=worker.id, discover=1, ids=discovery_ids.value, retour=request.full_path)) }}"
+               data-preserve-grid-scroll
+               aria-label="Connecte-toi pour ajouter {{ worker.user.name }} aux favoris">♡</a>
+          {% endif %}
+          <a class="popular-cover" href="{{ url_for('profil_travailleur', id=worker.id, discover=1, ids=discovery_ids.value, retour=request.full_path) }}" data-vertical-profile>
+            {% if worker.photo %}<img src="{{ worker.photo }}" alt="Photo de {{ worker.user.name }}" loading="lazy">
+            {% else %}<span class="popular-cover-placeholder avatar-placeholder" aria-hidden="true">{{ worker.user.name[:1]|upper }}</span>{% endif %}
+            <span class="popular-trade">{{ worker.trade_name }}</span>
+            <span class="popular-status availability-chip {{ 'is-available' if worker.availability_status == 'available' and worker.available else 'is-unavailable' }}">
+              {% if worker.availability_status == 'busy' %}Occupé{% elif worker.availability_status == 'unavailable' or not worker.available %}Indisponible{% else %}Disponible{% endif %}
+            </span>
+            {% if worker.accepts_emergency %}<span class="popular-status">⚡ Urgence</span>{% endif %}
+            {% if worker.identity_status == 'verified' %}<span class="verified-card-badge">✓ Identité vérifiée</span>{% endif %}
+          </a>
+          <div class="popular-body">
+            <h3>{{ worker.user.name }}</h3>
+            <p class="popular-category">{{ category.name if category else worker.trade_name }}{% if worker.specialization %} · {{ worker.specialization }}{% endif %}</p>
+            {% if ratings.get(worker.id) %}<p class="popular-rating">★ {{ ratings[worker.id].average }} / 5 · {{ ratings[worker.id].count }} avis vérifiés</p>
+            {% else %}<p class="popular-rating no-rating">Pas encore d’avis vérifié</p>{% endif %}
+            <p class="popular-location">{{ worker.city }}{% if worker.country %}, {{ worker.country }}{% endif %}</p>
+            <p class="popular-price">{{ rate_label(worker) }}</p>
+            <a class="button primary popular-contact" href="{{ url_for('profil_travailleur', id=worker.id, discover=1, ids=discovery_ids.value, retour=request.full_path) }}" data-vertical-profile>Voir le profil</a>
+            <div class="discovery-card-actions" aria-label="Actions pour {{ worker.user.name }}">
+              {% if worker.phone %}<a href="tel:{{ worker.phone }}" aria-label="Appeler {{ worker.user.name }}">Appeler</a>{% endif %}
+              {% set whatsapp = whatsapp_url(worker) %}
+              {% if whatsapp %}<a href="{{ whatsapp }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>{% endif %}
+              {% if worker.latitude is not none and worker.longitude is not none %}
+                <a href="{{ url_for('professionals', worker=worker.id, retour=request.full_path) }}">Carte</a>
+              {% endif %}
+              <button type="button" data-share-profile data-share-url="{{ url_for('profil_travailleur', id=worker.id) }}" data-share-title="{{ worker.user.name }}">Partager</button>
+            </div>
+            <span class="share-status" data-share-status role="status" aria-live="polite"></span>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state"><h2>Aucun résultat</h2><p>Essaie une autre ville, un autre métier ou retire certains filtres.</p></div>
+  {% endif %}
+  {% if pagination.pages > 1 %}
+    <nav class="pagination" aria-label="Pagination des professionnels">
+      {% if pagination.has_prev %}
+        <a class="button secondary" href="{{ url_for('professionals', q=query, metier=metier, ville=ville, categorie=categorie, sous_categorie=sous_categorie, disponible='1' if disponibles else '', urgence='1' if urgence else '', sort=sort, lat=request.args.get('lat'), lon=request.args.get('lon'), page=pagination.prev_num) }}">Précédent</a>
+      {% endif %}
+      <span>Page {{ pagination.page }} sur {{ pagination.pages }}</span>
+      {% if pagination.has_next %}
+        <a class="button secondary" data-load-more href="{{ url_for('professionals', q=query, metier=metier, ville=ville, categorie=categorie, sous_categorie=sous_categorie, disponible='1' if disponibles else '', urgence='1' if urgence else '', sort=sort, lat=request.args.get('lat'), lon=request.args.get('lon'), page=pagination.next_num) }}">Suivant</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

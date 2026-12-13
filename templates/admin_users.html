@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Administration Proxa{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <p class="eyebrow">Administration</p><h1>{{ title }}</h1>
+  <div class="report-list">
+    {% for user in users %}
+      <article class="report-card">
+        <div><h2>{{ user.name }}</h2><p>{{ user.email }} · {{ user.role }} · créé le {{ user.created_at.strftime('%d/%m/%Y') }}</p><p>Compte : {{ 'actif' if user.active else 'désactivé' }}</p></div>
+        {% if user.id != current_user.id %}
+          <form method="post" action="{{ url_for('admin_toggle_user', user_id=user.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.path }}">
+            <button class="button {{ 'secondary' if user.active else 'primary' }}" type="submit">{{ 'Désactiver' if user.active else 'Réactiver' }}</button>
+          </form>
+        {% endif %}
+      </article>
+    {% else %}<p class="empty-inline">Aucun utilisateur pour le moment.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

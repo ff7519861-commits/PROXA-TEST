@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}À propos de Proxa{% endblock %}
+{% block content %}
+<section class="page-shell form-page about-page">
+  <p class="eyebrow">À propos de Proxa</p>
+  <h1>Le bon professionnel, près de vous.</h1>
+  <p class="hero-copy">Proxa facilite la rencontre entre les clients et les professionnels indépendants. Notre objectif est de rendre les savoir-faire locaux plus visibles et le choix d’un professionnel plus simple.</p>
+  <article class="profile-card">
+    <h2>Une mise en relation simple</h2>
+    <p>Les clients peuvent parcourir les profils, comparer les services et contacter les professionnels. Les travailleurs présentent leur expérience, leurs disponibilités et leurs zones d’intervention.</p>
+    <h2>Une plateforme de proximité</h2>
+    <p>Proxa est actuellement un MVP lancé en Haïti. Les demandes de rendez-vous et les paiements sont convenus directement entre le client et le professionnel.</p>
+    <a class="button primary" href="{{ url_for('professionals') }}">Trouver un professionnel</a>
+  </article>
+</section>
+{% endblock %}

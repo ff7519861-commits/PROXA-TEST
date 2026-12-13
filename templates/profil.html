@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}{{ travailleur.user.name }} · {{ travailleur.trade_name }} · Proxa{% endblock %}
+{% block content %}
+{% if vertical_mode %}
+<section class="vertical-discovery" data-vertical-discovery>
+  <div class="vertical-discovery-toolbar">
+    <a class="vertical-back" href="{{ discovery_return }}">← Retour à la grille</a>
+    {% if discovery_navigation.position %}
+      <span>{{ discovery_navigation.position }} / {{ discovery_navigation.total }}</span>
+    {% endif %}
+  </div>
+  <article class="vertical-profile-card">
+    <div class="vertical-profile-cover">
+      {% if travailleur.photo %}
+        <img src="{{ travailleur.photo }}" alt="Photo de {{ travailleur.user.name }}" loading="eager">
+      {% else %}
+        <span class="vertical-profile-placeholder" aria-label="Profil sans photo">{{ travailleur.user.name[:1]|upper }}</span>
+      {% endif %}
+      <span class="vertical-availability {{ 'is-available' if travailleur.availability_status == 'available' and travailleur.available else 'is-unavailable' }}">
+        {% if travailleur.availability_status == 'busy' %}Occupé{% elif travailleur.availability_status == 'unavailable' or not travailleur.available %}Indisponible{% else %}Disponible{% endif %}
+      </span>
+    </div>
+    <div class="vertical-profile-content">
+      <p class="eyebrow">{{ category_name or travailleur.trade_name }}{% if subcategory_name %} · {{ subcategory_name }}{% endif %}</p>
+      <h1 tabindex="-1">{{ travailleur.user.name }}</h1>
+      {% if travailleur.identity_status == 'verified' %}<p class="worker-badge">✓ Identité vérifiée</p>{% endif %}
+      <p class="vertical-location">⌖ {{ travailleur.city }}{% if travailleur.country %}, {{ travailleur.country }}{% endif %}</p>
+      {% if travailleur.service_area %}<p class="vertical-location">Se déplace : {{ travailleur.service_area }}</p>{% endif %}
+      {% if travailleur.specialization %}<p class="vertical-location">Spécialité : {{ travailleur.specialization }}</p>{% endif %}
+      {% if rating %}
+        <p class="vertical-rating">★ {{ rating.average }} / 5 · {{ rating.count }} avis vérifiés</p>
+      {% else %}
+        <p class="vertical-rating no-rating">Pas encore d’avis vérifié</p>
+      {% endif %}
+      <p class="profile-rate">{{ rate_label }}</p>
+      {% if travailleur.bio %}
+        <section>
+          <h2>À propos</h2>
+          <p>{{ travailleur.bio }}</p>
+        </section>
+      {% endif %}
+      {% if travailleur.skills %}
+        <section>
+          <h2>Services proposés</h2>
+          <p>{{ travailleur.skills }}</p>
+        </section>
+      {% endif %}
+      {% if reviews %}
+        <section class="vertical-reviews">
+          <h2>Avis vérifiés</h2>
+          {% for review in reviews %}
+            <article class="vertical-review">
+              <p class="review-stars" aria-label="Note : {{ review.rating }} sur 5">{{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}</p>
+              <p>{{ review.comment or 'Le client n’a pas ajouté de commentaire.' }}</p>
+              <small>Client Proxa · {{ review.created_at.strftime('%d/%m/%Y') }}</small>
+            </article>
+          {% endfor %}
+        </section>
+      {% endif %}
+      {% if travailleur.portfolio_urls %}
+        <section class="vertical-portfolio">
+          <h2>Réalisations</h2>
+          <div>
+            {% for portfolio_url in travailleur.portfolio_urls.splitlines() %}
+              {% set clean_url = portfolio_url.strip() %}
+              {% if clean_url %}<a href="{{ clean_url }}" target="_blank" rel="noopener noreferrer">Voir une réalisation</a>{% endif %}
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+      <div class="vertical-profile-actions">
+        {% if travailleur.phone %}<a class="button secondary" href="tel:{{ travailleur.phone }}">Appeler</a>{% endif %}
+        {% if whatsapp_link %}<a class="button whatsapp" href="{{ whatsapp_link }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>{% endif %}
+        {% if current_user.is_authenticated and current_user.role in ['client', 'worker'] and current_user.id != travailleur.user_id %}
+          <a class="button secondary" href="{{ url_for('conversation', user_id=travailleur.user_id) }}">Contacter</a>
+        {% elif not current_user.is_authenticated %}
+          <a class="button secondary" href="{{ url_for('login', next=url_for('profil_travailleur', id=travailleur.id, discover=1, ids=request.args.get('ids', ''), retour=discovery_return)) }}">Contacter</a>
+        {% endif %}
+        {% if current_user.is_authenticated and current_user.role in ['client', 'worker'] %}
+          <form method="post" action="{{ url_for('toggle_favorite', worker_id=travailleur.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <button class="button favorite-button" type="submit">{{ 'Retirer des favoris ♥' if is_favorite else 'Ajouter aux favoris ♡' }}</button>
+          </form>
+        {% elif not current_user.is_authenticated %}
+          <a class="button favorite-button" href="{{ url_for('login', next=url_for('profil_travailleur', id=travailleur.id, discover=1, ids=request.args.get('ids', ''), retour=discovery_return)) }}">Ajouter aux favoris ♡</a>
+        {% endif %}
+        {% if travailleur.latitude is not none and travailleur.longitude is not none %}
+          <a class="button secondary" href="{{ url_for('professionals', worker=travailleur.id, retour=request.full_path) }}">⌖ Voir sur la carte</a>
+        {% endif %}
+      </div>
+    </div>
+  </article>
+  <nav class="vertical-discovery-nav" aria-label="Navigation entre professionnels">
+    {% if discovery_navigation.previous %}<a class="vertical-nav-button previous" href="{{ discovery_navigation.previous.url }}">← Précédent</a>{% endif %}
+    {% if discovery_navigation.next %}<a class="vertical-nav-button next" href="{{ discovery_navigation.next.url }}">Suivant →</a>{% endif %}
+  </nav>
+</section>
+{% else %}
+<section class="profile-page page-shell">
+  <a class="back-link" href="{{ url_for('index') }}">← Retour à l’annuaire</a>
+  <article class="profile-card">
+    <div class="profile-heading">
+      {% if travailleur.photo %}
+        <img class="profile-avatar" src="{{ travailleur.photo }}" alt="Photo de {{ travailleur.user.name }}">
+      {% else %}
+        <div class="profile-avatar avatar-placeholder" aria-hidden="true">{{ travailleur.user.name[:1]|upper }}</div>
+      {% endif %}
+      <div>
+        <p class="eyebrow">{{ category_name or travailleur.trade_name }}{% if subcategory_name %} · {{ subcategory_name }}{% endif %}</p>
+        <h1>{{ travailleur.user.name }}</h1>
+        <p class="worker-location">{{ travailleur.city }}{% if travailleur.country %}, {{ travailleur.country }}{% endif %}</p>
+        {% if travailleur.service_area %}<p class="worker-location">Se déplace : {{ travailleur.service_area }}</p>{% endif %}
+        <p class="availability {{ 'is-available' if travailleur.availability_status == 'available' and travailleur.available else 'is-unavailable' }}">
+          {% if travailleur.availability_status == 'busy' %}Occupé{% elif travailleur.availability_status == 'unavailable' or not travailleur.available %}Indisponible actuellement{% else %}Disponible — accepte de nouvelles demandes{% endif %}
+        </p>
+        {% if travailleur.accepts_emergency %}<p class="worker-badge">Proxa Urgence</p>{% endif %}
+        {% if travailleur.verification_status == 'verified' %}<p class="worker-badge">✓ Compétences vérifiées</p>{% endif %}
+        {% if travailleur.identity_status == 'verified' %}<p class="worker-badge">✓ Identité vérifiée</p>{% endif %}
+      </div>
+    </div>
+    <div class="profile-info">
+      <div>
+        <h2>Tarif</h2>
+        <p class="profile-rate">{{ rate_label }}</p>
+      </div>
+      <div>
+        <h2>À propos</h2>
+        <p class="profile-bio">{{ travailleur.bio or 'Ce professionnel n’a pas encore ajouté de description.' }}</p>
+      </div>
+      {% if travailleur.skills %}<div><h2>Compétences</h2><p class="profile-bio">{{ travailleur.skills }}</p></div>{% endif %}
+      {% if travailleur.specialization %}<div><h2>Spécialisation</h2><p class="profile-bio">{{ travailleur.specialization }}</p></div>{% endif %}
+      {% if travailleur.experience %}<div><h2>Expérience</h2><p class="profile-bio">{{ travailleur.experience }}</p></div>{% endif %}
+      {% if travailleur.certifications %}<div><h2>Certifications</h2><p class="profile-bio">{{ travailleur.certifications }}</p></div>{% endif %}
+      {% if travailleur.portfolio_urls %}
+      <div><h2>Portfolio</h2>
+        {% for portfolio_url in travailleur.portfolio_urls.splitlines() %}
+          {% set clean_url = portfolio_url.strip() %}
+          {% if clean_url %}<p><a href="{{ clean_url }}" target="_blank" rel="noopener noreferrer">Voir une réalisation</a></p>{% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% if rating %}
+      <section class="review-section">
+        <h2>Les avis</h2>
+        <p class="review-average">★ {{ rating.average }} / 5 · {{ rating.count }} avis vérifié{{ 's' if rating.count != 1 else '' }}</p>
+        {% for review in reviews %}
+          <article class="review-card">
+            <p class="review-stars" aria-label="Note : {{ review.rating }} sur 5">{{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}</p>
+            <p>{{ review.comment or 'Le client n’a pas ajouté de commentaire.' }}</p>
+            <small>Client Proxa · {{ review.created_at.strftime('%d/%m/%Y') }}</small>
+          </article>
+        {% endfor %}
+      </section>
+    {% else %}
+      <p class="contact-note">Pas encore d’avis. Les clients peuvent en laisser un après une prestation terminée.</p>
+    {% endif %}
+    <div class="contact-actions">
+      {% if travailleur.phone %}
+        <a class="button secondary" href="tel:{{ travailleur.phone }}">Appeler {{ travailleur.phone }}</a>
+      {% endif %}
+      {% if whatsapp_link %}
+        <a class="button whatsapp" href="{{ whatsapp_link }}" target="_blank" rel="noopener noreferrer">Discuter sur WhatsApp</a>
+      {% endif %}
+      {% if travailleur.latitude is not none and travailleur.longitude is not none %}
+        <a class="button secondary" href="{{ url_for('professionals', worker=travailleur.id, retour=request.full_path) }}">⌖ Voir sur la carte</a>
+      {% endif %}
+      <button class="button secondary" type="button" data-share-profile
+              data-share-url="{{ url_for('profil_travailleur', id=travailleur.id) }}"
+              data-share-title="{{ travailleur.user.name }} · {{ travailleur.trade_name }}">Partager le profil</button>
+      <span class="share-status" data-share-status role="status" aria-live="polite"></span>
+      {% if current_user.is_authenticated and current_user.role in ['client', 'worker'] and current_user.id != travailleur.user_id %}
+        <a class="button secondary" href="{{ url_for('conversation', user_id=travailleur.user_id) }}">Envoyer un message</a>
+      {% endif %}
+      {% if not travailleur.phone and not whatsapp_link %}
+        <p class="contact-note">Ce professionnel n’a pas encore renseigné ses coordonnées.</p>
+      {% endif %}
+    </div>
+    {% if current_user.is_authenticated and current_user.role in ['client', 'worker'] %}
+      <div class="profile-tools">
+        <form method="post" action="{{ url_for('toggle_favorite', worker_id=travailleur.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ url_for('profil_travailleur', id=travailleur.id) }}">
+          <button class="button favorite-button" type="submit">{{ 'Retirer des favoris ♥' if is_favorite else 'Ajouter aux favoris ♡' }}</button>
+        </form>
+        {% if travailleur.available and current_user.id != travailleur.user_id %}
+          <form method="post" action="{{ url_for('request_booking', worker_id=travailleur.id) }}" class="booking-form">
+            <h2>Demander une prestation</h2>
+            <p>Ta demande ne sera confirmée qu’après acceptation du professionnel. Le tarif final se règle directement avec lui.</p>
+            <label>Date et heure souhaitées
+              <input type="datetime-local" name="requested_for" min="{{ min_booking_datetime }}" required>
+            </label>
+            <label>Décris brièvement ton besoin (facultatif)
+              <textarea name="details" maxlength="2000" rows="3"></textarea>
+            </label>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="button primary" type="submit">Envoyer une demande</button>
+          </form>
+        {% endif %}
+        {% if current_user.id != travailleur.user_id %}
+          <details class="report-details">
+            <summary>Signaler ce profil</summary>
+            <form method="post" action="{{ url_for('report_profile', worker_id=travailleur.id) }}" class="report-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <label>Motif
+                <select name="reason" required>
+                  <option value="">Choisir un motif</option>
+                  <option value="fake">Profil faux ou trompeur</option>
+                  <option value="abuse">Contenu inapproprié</option>
+                  <option value="contact">Coordonnées incorrectes</option>
+                  <option value="other">Autre</option>
+                </select>
+              </label>
+              <label>Détails (facultatif)
+                <textarea name="details" maxlength="1000" rows="3"></textarea>
+              </label>
+              <button class="button secondary" type="submit">Envoyer le signalement</button>
+            </form>
+          </details>
+        {% endif %}
+      </div>
+    {% elif not current_user.is_authenticated %}
+      <p class="contact-note"><a href="{{ url_for('login') }}">Connecte-toi</a> pour ajouter ce professionnel aux favoris, demander une prestation ou signaler un problème.</p>
+    {% endif %}
+  </article>
+</section>
+{% endif %}
+{% endblock %}

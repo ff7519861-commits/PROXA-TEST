@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Demandes de rendez-vous · Proxa{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <a class="back-link" href="{{ url_for('worker_dashboard') }}">← Espace travailleur</a>
+  <p class="eyebrow">Espace professionnel</p><h1>Demandes de rendez-vous</h1>
+  {% if bookings %}
+    <div class="booking-list">{% for booking in bookings %}
+      <article class="booking-card">
+        <div>
+          <h2>{{ booking.client.name }}</h2>
+          <p>{{ format_datetime(booking.requested_for) }}</p>
+          {% if booking.details %}<p>{{ booking.details }}</p>{% endif %}
+          <p class="booking-status status-{{ booking.status }}">{% if booking.status == 'requested' %}En attente{% elif booking.status == 'accepted' %}Accepté{% elif booking.status == 'completed' %}Terminé{% elif booking.status == 'declined' %}Refusé{% else %}Annulé{% endif %}</p>
+          <a class="text-link" href="{{ url_for('conversation', user_id=booking.client_id) }}">Envoyer un message →</a>
+        </div>
+        {% if booking.status == 'requested' %}
+          <div class="card-actions">
+            <form method="post" action="{{ url_for('update_booking', booking_id=booking.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="accept"><button class="button primary" type="submit">Accepter</button></form>
+            <form method="post" action="{{ url_for('update_booking', booking_id=booking.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="decline"><button class="button secondary" type="submit">Refuser</button></form>
+          </div>
+        {% elif booking.status == 'accepted' %}
+          <form method="post" action="{{ url_for('update_booking', booking_id=booking.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="complete"><button class="button primary" type="submit">Marquer terminée</button></form>
+        {% endif %}
+      </article>
+    {% endfor %}</div>
+  {% else %}
+    <div class="empty-state"><h2>Aucune demande</h2><p>Les nouvelles demandes de rendez-vous apparaîtront ici.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

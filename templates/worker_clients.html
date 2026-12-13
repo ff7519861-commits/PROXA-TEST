@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Mes clients · Proxa{% endblock %}
+{% block content %}
+<section class="page-shell dashboard">
+  <a class="back-link" href="{{ url_for('worker_dashboard') }}">← Tableau de bord professionnel</a>
+  <p class="eyebrow">Espace professionnel</p>
+  <h1>Mes clients</h1>
+  {% if clients %}
+    <div class="client-shortcuts">
+      {% for item in clients %}
+        <article class="dashboard-card">
+          <div>
+            <p class="eyebrow">{{ item.booking_count }} demande{{ 's' if item.booking_count != 1 else '' }}</p>
+            <h2>{{ item.client.name }}</h2>
+            {% if item.client.phone %}<p>Téléphone : {{ item.client.phone }}</p>{% endif %}
+            {% if item.client.city %}<p>Ville : {{ item.client.city }}</p>{% endif %}
+            <p>Dernière demande : {{ format_datetime(item.last_booking.requested_for) }}</p>
+          </div>
+          <a class="button secondary" href="{{ url_for('conversation', user_id=item.client.id) }}">Contacter</a>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h2>Aucun client pour le moment</h2>
+      <p>Les clients ayant envoyé une demande apparaîtront ici.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Contacter Proxa{% endblock %}
+{% block content %}
+<section class="page-shell form-page contact-page">
+  <p class="eyebrow">Contact</p>
+  <h1>Écris à l’équipe Proxa</h1>
+  <p class="hero-copy">Envoie-nous une question ou un commentaire. Ton message sera transmis à l’équipe Proxa.</p>
+  <form method="post" class="form profile-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Nom
+      <input name="name" maxlength="100" required value="{{ request.form.get('name', current_user.name if current_user.is_authenticated else '') }}">
+    </label>
+    <label>Adresse e-mail
+      <input type="email" name="email" maxlength="255" required value="{{ request.form.get('email', current_user.email if current_user.is_authenticated else '') }}">
+    </label>
+    <label>Sujet
+      <input name="subject" maxlength="150" required value="{{ request.form.get('subject', '') }}">
+    </label>
+    <label>Message
+      <textarea name="body" maxlength="5000" rows="6" required>{{ request.form.get('body', '') }}</textarea>
+    </label>
+    <button class="button primary" type="submit">Envoyer le message</button>
+  </form>
+</section>
+{% endblock %}

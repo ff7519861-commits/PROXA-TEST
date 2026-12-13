@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Mon profil personnel · Proxa{% endblock %}
+{% block content %}
+<section class="page-shell form-page">
+  <a class="back-link" href="{{ url_for('client_dashboard') }}">← Espace client</a>
+  <p class="eyebrow">{{ 'Profil personnel' if current_user.role == 'worker' else 'Espace client' }}</p>
+  <h1>Mon profil personnel</h1>
+  <form method="post" class="form profile-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Nom<input name="name" maxlength="100" required value="{{ request.form.get('name', current_user.name) }}"></label>
+    <label>E-mail<input type="email" value="{{ current_user.email }}" disabled><span class="form-hint">L’adresse du compte ne peut pas être modifiée ici.</span></label>
+    <label>Téléphone<input type="tel" name="phone" maxlength="30" value="{{ request.form.get('phone', current_user.phone or '') }}"></label>
+    <label>Ville<input name="city" maxlength="80" value="{{ request.form.get('city', current_user.city or '') }}"></label>
+    <button class="button primary" type="submit">Enregistrer mon profil</button>
+  </form>
+  <section class="dashboard-section" id="professional-space">
+    <p class="eyebrow">Mes espaces</p>
+    <h2>Accéder à mes espaces Proxa</h2>
+    <div class="client-shortcuts">
+      <a class="dashboard-card" href="{{ url_for('client_dashboard') }}">
+        <div><p class="eyebrow">Espace client</p><h2>Mes rendez-vous et favoris</h2><p>Continue à utiliser Proxa comme client.</p></div>
+      </a>
+      {% if current_user.role == 'worker' %}
+        <a class="dashboard-card" href="{{ url_for('worker_dashboard') }}">
+          <div><p class="eyebrow">Espace professionnel</p><h2>Gérer mes services</h2><p>Profil, demandes et activité professionnelle.</p></div>
+        </a>
+      {% endif %}
+    </div>
+    {% if current_user.role == 'client' %}
+      <h2>Devenir professionnel</h2>
+      <p>Active ton espace professionnel avec ce compte. Tu conserveras aussi tes rendez-vous, favoris et autres fonctions client.</p>
+      <form method="post" action="{{ url_for('become_professional') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button primary" type="submit">Activer mon espace professionnel</button>
+      </form>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

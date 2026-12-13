@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Signalements · Administration Proxa{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <a class="back-link" href="{{ url_for('dashboard') }}">← Retour à mon espace</a>
+  <p class="eyebrow">Administration</p>
+  <h1>Signalements de profils</h1>
+  <p class="hero-copy">Examine les signalements. Masquer un profil le retire immédiatement de l’annuaire public.</p>
+  <section class="dashboard-section">
+    <div class="section-heading"><h2>Anciennes demandes de vérification des compétences</h2><span class="result-count">{{ verification_profiles|length }}</span></div>
+    <p class="form-hint">Ces demandes historiques concernent les compétences. La vérification d’identité se fait séparément par contrôle manuel de la carte d’identité, sans certificat.</p>
+    {% if verification_profiles %}
+      <div class="report-list">
+        {% for profile in verification_profiles %}
+          <article class="report-card">
+            <div class="report-heading">
+              <div>
+                <p class="eyebrow">Compétences · {{ profile.verification_status }}</p>
+                <h2>{{ profile.user.name }} — {{ profile.trade_name or 'Métier non renseigné' }}</h2>
+                <p>{{ profile.certifications or 'Aucun justificatif renseigné.' }}</p>
+              </div>
+            </div>
+            {% if profile.verification_status == 'pending' %}
+              <div class="card-actions">
+                <form method="post" action="{{ url_for('update_verification', worker_id=profile.id, action='approve') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="button primary" type="submit">Approuver</button>
+                </form>
+                <form method="post" action="{{ url_for('update_verification', worker_id=profile.id, action='reject') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="button secondary" type="submit">Refuser</button>
+                </form>
+              </div>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-inline">Aucune demande de vérification.</p>
+    {% endif %}
+  </section>
+  {% if reports %}
+    <div class="report-list">
+      {% for report in reports %}
+        <article class="report-card">
+          <div class="report-heading">
+            <div>
+              <p class="eyebrow">Signalement #{{ report.id }} · {{ report.status }}</p>
+              <h2>{{ report.worker.user.name }} — {{ report.worker.trade_name or 'Métier non renseigné' }}</h2>
+              <p>Signalé par {{ report.reporter.name }} le {{ report.created_at.strftime('%d/%m/%Y') }} · {{ report.reason }}</p>
+              {% if report.details %}<p>{{ report.details }}</p>{% endif %}
+              <p>Profil : {% if report.worker.visible %}visible{% else %}masqué{% endif %}</p>
+            </div>
+            <a class="button secondary" href="{{ url_for('profil_travailleur', id=report.worker.id) if report.worker.visible else url_for('index') }}">Voir le profil</a>
+          </div>
+          <div class="card-actions">
+            {% if report.worker.visible %}
+              <form method="post" action="{{ url_for('resolve_report', report_id=report.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="hide">
+                <button class="button primary" type="submit">Masquer le profil</button>
+              </form>
+            {% else %}
+              <form method="post" action="{{ url_for('resolve_report', report_id=report.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="restore">
+                <button class="button primary" type="submit">Rendre visible</button>
+              </form>
+            {% endif %}
+            {% if report.status == 'open' %}
+              <form method="post" action="{{ url_for('resolve_report', report_id=report.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="dismiss">
+                <button class="button secondary" type="submit">Classer sans suite</button>
+              </form>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="empty-inline">Aucun signalement pour le moment.</p>
+  {% endif %}
+</section>
+{% endblock %}

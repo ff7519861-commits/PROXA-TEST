@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Paramètres · Administration Proxa{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <p class="eyebrow">Administration</p><h1>Catégories de services</h1>
+  <form class="form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Nom<input name="name" maxlength="100" required></label>
+    <label>Identifiant URL<input name="slug" maxlength="40" pattern="[A-Za-z0-9-]+" required></label>
+    <label>Icône<input name="icon" maxlength="20" value="•"></label>
+    <button class="button primary" type="submit">Ajouter la catégorie</button>
+  </form>
+  <div class="report-list">{% for category in categories %}
+    <article class="report-card"><div><h2>{{ category.icon }} {{ category.name }}</h2><p>{{ category.slug }} · {{ 'active' if category.enabled else 'masquée' }}</p></div>
+      <form method="post" action="{{ url_for('admin_toggle_category', category_id=category.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button secondary" type="submit">{{ 'Masquer' if category.enabled else 'Activer' }}</button></form>
+    </article>
+  {% endfor %}</div>
+</section>
+{% endblock %}

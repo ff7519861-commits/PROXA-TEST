@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Catégories de services · Proxa{% endblock %}
+{% block description %}Explorez les catégories de professionnels et services disponibles sur Proxa en Haïti.{% endblock %}
+
+{% block content %}
+<section class="page-shell categories-page">
+  <div class="page-heading">
+    <p class="eyebrow">Explorer les services</p>
+    <h1>Choisissez une catégorie</h1>
+    <p class="hero-copy">Retrouvez rapidement un professionnel selon son métier ou son domaine d’activité.</p>
+  </div>
+
+  <div class="category-grid categories-page-grid">
+    {% for category in categories %}
+      <a class="category-card" href="{{ url_for('professionals', categorie=category.slug) }}">
+        <span class="category-card-icon category-icon-{{ category.slug }}" aria-hidden="true">
+          {% if category.slug == 'bricolage' %}
+            <svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5-5l2.1 2.1-3.4 3.4-2.1-2.1a4 4 0 0 0 5 5l7.1 7.1a2 2 0 0 0 2.8-2.8l-7.1-7.1Z"/></svg>
+          {% elif category.slug == 'renovation' %}
+            <svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v9h13v-9M9 19v-6h6v6"/></svg>
+          {% elif category.slug == 'informatique' %}
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+          {% elif category.slug == 'transport' %}
+            <svg viewBox="0 0 24 24"><path d="M5 17h14l-1-7H6l-1 7ZM7 10l1.5-4h7L17 10M7 17v2M17 17v2"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/></svg>
+          {% elif category.slug == 'sante' %}
+            <svg viewBox="0 0 24 24"><path d="M12 21S3 15.5 3 8.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.5C21 15.5 12 21 12 21Z"/><path d="M12 9v7M8.5 12.5h7"/></svg>
+          {% elif category.slug == 'education' %}
+            <svg viewBox="0 0 24 24"><path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 12v5c2.8 2 7.2 2 10 0v-5"/></svg>
+          {% elif category.slug == 'cuisine' %}
+            <svg viewBox="0 0 24 24"><path d="M4 12h16M6 12a6 6 0 0 1 12 0M8 16h8M12 6V3"/></svg>
+          {% elif category.slug == 'nettoyage' %}
+            <svg viewBox="0 0 24 24"><path d="M8 3h8l-1 5H9L8 3ZM9 8h6l2 12H7L9 8Z"/><path d="M10 12h4M9 16h6"/></svg>
+          {% elif category.slug == 'photo' %}
+            <svg viewBox="0 0 24 24"><path d="M4 7h4l2-2h4l2 2h4v12H4V7Z"/><circle cx="12" cy="13" r="4"/></svg>
+          {% elif category.slug == 'design' %}
+            <svg viewBox="0 0 24 24"><path d="M12 3 4 20h16L12 3Z"/><circle cx="12" cy="15" r="2"/></svg>
+          {% elif category.slug == 'conseil' %}
+            <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12h18M10 12v2h4v-2"/></svg>
+          {% else %}
+            <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+          {% endif %}
+        </span>
+        <span class="category-card-name">{{ category.name }}</span>
+        <span class="category-card-arrow" aria-hidden="true">↗</span>
+      </a>
+    {% endfor %}
+  </div>
+
+  {% if rankings_by_category %}
+    <section class="domain-rankings" aria-labelledby="domain-rankings-title">
+      <div class="page-heading">
+        <p class="eyebrow">Avis vérifiés</p>
+        <h2 id="domain-rankings-title">Les mieux notés par domaine</h2>
+        <p class="hero-copy">Classement selon la moyenne des avis laissés après une prestation terminée.</p>
+      </div>
+      <div class="domain-rankings-table-wrap">
+        <table class="domain-rankings-table">
+          <thead>
+            <tr>
+              <th scope="col">Domaine</th>
+              <th scope="col">Rang</th>
+              <th scope="col">Professionnel</th>
+              <th scope="col">Note moyenne</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for category in categories %}
+              {% set ranked_profiles = rankings_by_category.get(category.slug) %}
+              {% if ranked_profiles %}
+                {% for worker, average, review_count in ranked_profiles %}
+                  <tr>
+                    {% if loop.first %}
+                      <th class="domain-ranking-category" scope="rowgroup" rowspan="{{ ranked_profiles|length }}">
+                        <a href="{{ url_for('professionals', categorie=category.slug) }}">{{ category.name }}</a>
+                      </th>
+                    {% endif %}
+                    <th class="domain-ranking-position" scope="row">{{ loop.index }}</th>
+                    <td class="domain-ranking-worker">
+                      <a href="{{ url_for('profil_travailleur', id=worker.id) }}">{{ worker.user.name }}</a>
+                      <small>{{ worker.trade_name }} · {{ worker.city }}</small>
+                    </td>
+                    <td class="domain-ranking-rating">
+                      ★ {{ average|round(1) }}
+                      <small>{{ review_count }} avis vérifié{{ 's' if review_count != 1 else '' }}</small>
+                    </td>
+                  </tr>
+                {% endfor %}
+              {% endif %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="categories-benefits" aria-label="Les avantages de Proxa">
+    <article class="benefit-item">
+      <span class="benefit-icon" aria-hidden="true">✓</span>
+      <span><strong>Profils détaillés</strong><small>Informations et coordonnées utiles</small></span>
+    </article>
+    <article class="benefit-item">
+      <span class="benefit-icon" aria-hidden="true">↗</span>
+      <span><strong>Contact direct</strong><small>Appel, WhatsApp ou messagerie</small></span>
+    </article>
+    <article class="benefit-item">
+      <span class="benefit-icon" aria-hidden="true">◎</span>
+      <span><strong>Recherche locale</strong><small>Par métier, ville ou proximité</small></span>
+    </article>
+    <article class="benefit-item">
+      <span class="benefit-icon" aria-hidden="true">♡</span>
+      <span><strong>Favoris</strong><small>Retrouvez vos professionnels</small></span>
+    </article>
+  </section>
+
+  <section class="join-banner">
+    <div class="join-banner-mark" aria-hidden="true">✦</div>
+    <div class="join-banner-copy">
+      <p class="eyebrow">Vous proposez un service ?</p>
+      <h2>Faites découvrir votre savoir-faire.</h2>
+      <p>Créez votre profil professionnel et présentez vos activités aux clients.</p>
+    </div>
+    <a class="button join-button" href="{{ url_for('register', role='worker') }}">Devenir professionnel <span aria-hidden="true">→</span></a>
+  </section>
+</section>
+{% endblock %}

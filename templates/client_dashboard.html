@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Espace client · Proxa{% endblock %}
+{% block content %}
+<section class="page-shell dashboard">
+  <p class="eyebrow">Espace client</p>
+  <h1>Bonjour {{ current_user.name }} 👋</h1>
+  <p class="hero-copy">Gère tes rendez-vous, tes professionnels favoris et tes échanges.</p>
+  <div class="client-shortcuts">
+    <a class="dashboard-card" href="{{ url_for('client_appointments') }}"><div><p class="eyebrow">Rendez-vous</p><h2>Mes rendez-vous</h2><p>Consulte tes demandes et leurs statuts.</p></div></a>
+    <a class="dashboard-card" href="{{ url_for('client_favorites') }}"><div><p class="eyebrow">Favoris</p><h2>{{ favorites_count }} professionnel{{ 's' if favorites_count != 1 else '' }}</h2><p>Retrouve les profils enregistrés.</p></div></a>
+    <a class="dashboard-card" href="{{ url_for('messages') }}"><div><p class="eyebrow">Messagerie</p><h2>{{ message_count }} message{{ 's' if message_count != 1 else '' }} non lu{{ 's' if message_count != 1 else '' }}</h2><p>Continue tes conversations.</p></div></a>
+    <a class="dashboard-card" href="{{ url_for('notifications') }}"><div><p class="eyebrow">Notifications</p><h2>{{ unread_count }} non lue{{ 's' if unread_count != 1 else '' }}</h2><p>Consulte les nouvelles activités.</p></div></a>
+    <a class="dashboard-card" href="{{ url_for('client_profile') }}"><div><p class="eyebrow">Compte</p><h2>Mon profil</h2><p>Modifie tes informations personnelles.</p></div></a>
+    <a class="dashboard-card" href="{{ url_for('client_privacy') }}"><div><p class="eyebrow">Confidentialité</p><h2>Mes paramètres</h2><p>Gère l’utilisation de ta position.</p></div></a>
+  </div>
+  <section class="dashboard-section">
+    <div class="section-heading"><h2>Activité récente</h2><a class="text-link" href="{{ url_for('client_appointments') }}">Tous mes rendez-vous →</a></div>
+    {% if bookings %}
+      <div class="booking-list">
+        {% for booking in bookings %}
+          <article class="booking-card">
+            <div><h3><a href="{{ url_for('profil_travailleur', id=booking.worker.id) }}">{{ booking.worker.user.name }} · {{ booking.worker.trade_name }}</a></h3><p>{{ format_datetime(booking.requested_for) }}</p><p class="booking-status status-{{ booking.status }}">{% if booking.status == 'requested' %}En attente{% elif booking.status == 'accepted' %}Accepté{% elif booking.status == 'completed' %}Terminé{% elif booking.status == 'declined' %}Refusé{% else %}Annulé{% endif %}</p></div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-inline">Tu n’as pas encore de rendez-vous. <a href="{{ url_for('professionals') }}">Trouve un professionnel.</a></p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

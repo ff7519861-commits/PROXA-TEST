@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Confidentialité · Proxa{% endblock %}
+{% block content %}
+<section class="page-shell form-page">
+  <a class="back-link" href="{{ url_for('client_dashboard') }}">← Espace client</a>
+  <p class="eyebrow">Espace client</p><h1>Paramètres de confidentialité</h1>
+  <form method="post" class="form profile-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset class="location-sharing">
+      <legend>Géolocalisation</legend>
+      <p class="form-hint">Proxa ne suit pas ta position en arrière-plan et ne stocke pas ta position GPS de recherche. Cette préférence autorise l’utilisation ponctuelle du bouton « Ma position GPS » pour trier les professionnels proches. Le navigateur demandera aussi ton autorisation.</p>
+      <label class="checkbox-label"><input type="checkbox" name="share_location_allowed" {{ 'checked' if current_user.share_location_allowed }}> J’autorise l’utilisation ponctuelle de ma position pour la recherche de proximité</label>
+    </fieldset>
+    <button class="button primary" type="submit">Enregistrer mes préférences</button>
+  </form>
+</section>
+{% endblock %}

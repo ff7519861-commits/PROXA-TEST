@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{% if request.endpoint == 'worker_settings' %}Paramètres professionnels{% else %}Disponibilités{% endif %} · Proxa{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <p class="eyebrow">Espace travailleur</p><h1>{% if request.endpoint == 'worker_settings' %}Paramètres professionnels{% else %}Disponibilités et urgences{% endif %}</h1>
+  <form class="form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Statut<select name="availability_status">
+      <option value="available" {% if profile.availability_status == 'available' %}selected{% endif %}>Disponible</option>
+      <option value="busy" {% if profile.availability_status == 'busy' %}selected{% endif %}>Occupé</option>
+      <option value="unavailable" {% if profile.availability_status == 'unavailable' %}selected{% endif %}>Indisponible</option>
+    </select></label>
+    <label><input type="checkbox" name="accepts_emergency" {% if profile.accepts_emergency %}checked{% endif %}> J’accepte les interventions urgentes</label>
+    <button class="button primary" type="submit">Enregistrer mes disponibilités</button>
+  </form>
+</section>
+{% endblock %}

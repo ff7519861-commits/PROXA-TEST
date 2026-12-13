@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Connexion · Proxa{% endblock %}
+{% block content %}
+<section class="page-shell form-page">
+  <div class="form-intro">
+    <span class="form-icon" aria-hidden="true">↗</span>
+    <div>
+  <p class="eyebrow">Ravi de te revoir</p>
+  <h1>Se connecter</h1>
+      <p class="form-lead">Connecte-toi pour retrouver tes demandes et tes professionnels favoris.</p>
+    </div>
+  </div>
+  <form method="post" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ request.form.get('next', request.args.get('next', '')) }}">
+    <label>Adresse e-mail
+      <input name="email" type="email" autocomplete="email" required value="{{ request.form.get('email', '') }}">
+    </label>
+    <label>Mot de passe
+      <input name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <button class="button primary form-submit" type="submit">Se connecter</button>
+  </form>
+  <p class="alt">Nouveau sur Proxa ? <a href="{{ url_for('register') }}">Créer un compte gratuitement</a></p>
+</section>
+{% endblock %}

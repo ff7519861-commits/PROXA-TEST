@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2457d6">
+<meta name="description" content="{% block description %}Trouve et contacte des professionnels près de chez toi avec Proxa.{% endblock %}">
+<title>{% block title %}Proxa{% endblock %}</title>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='proxa-mark.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='24') }}">
+<script src="{{ url_for('static', filename='app.js', v='11') }}" defer></script>
+{% block head_extra %}{% endblock %}
+</head>
+<body>
+<a class="skip-link" href="#main-content">Aller au contenu</a>
+<header class="bar">
+  <a class="logo" href="{{ url_for('index') }}" aria-label="Proxa, accueil">
+    <span class="logo-mark" aria-hidden="true">
+      <img src="{{ url_for('static', filename='proxa-mark.svg') }}" width="34" height="34" alt="">
+    </span>
+    <span class="logo-copy">
+      <strong>Proxa</strong>
+      <small>Le bon professionnel, près de vous.</small>
+    </span>
+  </a>
+  <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" aria-label="Ouvrir le menu">
+    <span></span><span></span><span></span>
+  </button>
+  <nav class="bar-nav" id="primary-navigation" aria-label="Navigation principale">
+    <div class="nav-main">
+      <a class="nav-home {{ 'is-active' if request.endpoint == 'index' }}" href="{{ url_for('index') }}">Accueil</a>
+      <a class="{{ 'is-active' if request.endpoint in ['professionals', 'map_view'] }}" href="{{ url_for('professionals') }}">Trouver un professionnel</a>
+      <a class="{{ 'is-active' if request.endpoint == 'categories_page' }}" href="{{ url_for('categories_page') }}">Catégories</a>
+      <a class="{{ 'is-active' if request.endpoint == 'about' }}" href="{{ url_for('about') }}">À propos</a>
+      <a class="{{ 'is-active' if request.endpoint == 'contact' }}" href="{{ url_for('contact') }}">Contact</a>
+      <a class="{{ 'is-active' if request.endpoint == 'client_favorites' }}" href="{{ url_for('client_favorites') if current_user.is_authenticated and current_user.role in ['client', 'worker'] else url_for('login', next=url_for('client_favorites')) }}">Favoris</a>
+      <a class="nav-messages-link {{ 'is-active' if request.endpoint in ['messages', 'conversation', 'client_messages', 'worker_messages'] }}"
+         href="{{ unread_message_url if unread_message_url else (url_for('messages') if current_user.is_authenticated and current_user.role in ['client', 'worker'] else url_for('login', next=url_for('messages'))) }}"
+         {% if unread_messages_count %}aria-label="Messages, {{ unread_messages_count }} non lu(s)"{% endif %}>
+        Messages{% if unread_messages_count %}<span class="messages-unread-dot" aria-hidden="true"></span>{% endif %}
+      </a>
+      {% if current_user.is_authenticated and current_user.role in ['client', 'worker'] %}
+        <details class="nav-profile-menu">
+          <summary class="{{ 'is-active' if request.endpoint in ['client_profile', 'client_dashboard', 'worker_dashboard', 'worker_profile_page'] }}">Profil</summary>
+          <div class="nav-profile-panel">
+            <a href="{{ url_for('client_profile') }}">Mon profil personnel</a>
+            <a href="{{ url_for('client_dashboard') }}">Espace client</a>
+            <a href="{{ url_for('client_appointments') }}">Mes rendez-vous</a>
+            <a href="{{ url_for('client_privacy') }}">Confidentialité</a>
+            {% if current_user.role == 'worker' %}
+              <span class="nav-menu-divider">Espace professionnel</span>
+              <a href="{{ url_for('worker_dashboard') }}">Tableau de bord professionnel</a>
+              <a href="{{ url_for('worker_profile_page') }}">Mon profil professionnel</a>
+              <a href="{{ url_for('worker_services') }}">Mes activités</a>
+              <a href="{{ url_for('worker_rates') }}">Gestion de mes tarifs</a>
+              <a href="{{ url_for('worker_requests') }}">Mes demandes</a>
+              <a href="{{ url_for('worker_clients') }}">Mes clients</a>
+              <a href="{{ url_for('worker_portfolio') }}">Portfolio</a>
+              <a href="{{ url_for('worker_availability') }}">Disponibilités</a>
+              <a href="{{ url_for('worker_settings') }}">Paramètres professionnels</a>
+              {% if config.IDENTITY_VERIFICATION_ENABLED %}
+                <a href="{{ url_for('worker_verification') }}">Vérification</a>
+              {% endif %}
+            {% elif current_user.role == 'client' %}
+              <span class="nav-menu-divider">Espace professionnel</span>
+              <a href="{{ url_for('client_profile') }}#professional-space">Activer mon espace professionnel</a>
+            {% endif %}
+            <a href="{{ url_for('client_notifications') if current_user.role == 'client' else url_for('worker_notifications') }}">Notifications</a>
+          </div>
+        </details>
+      {% elif current_user.is_authenticated and current_user.role == 'admin' %}
+        <details class="nav-profile-menu">
+          <summary>Profil</summary>
+          <div class="nav-profile-panel">
+            <a href="{{ url_for('admin_dashboard') }}">Administration</a>
+            <a href="{{ url_for('admin_users') }}">Utilisateurs</a>
+            {% if config.IDENTITY_VERIFICATION_ENABLED %}
+              <a href="{{ url_for('admin_verifications') }}">Vérifications</a>
+            {% endif %}
+            <a href="{{ url_for('admin_reports') }}">Signalements</a>
+            <a href="{{ url_for('admin_statistics') }}">Statistiques</a>
+            <a href="{{ url_for('admin_settings') }}">Catégories</a>
+          </div>
+        </details>
+      {% else %}
+        <a class="{{ 'is-active' if request.endpoint in ['login', 'register'] }}" href="{{ url_for('login') }}">Profil</a>
+      {% endif %}
+    </div>
+
+    <div class="nav-actions">
+      {% if current_user.is_authenticated %}
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="nav-account-button nav-logout" type="submit">Se déconnecter</button>
+        </form>
+      {% else %}
+        <a class="nav-signup" href="{{ url_for('register', role='client') }}">Créer un compte</a>
+      {% endif %}
+    </div>
+  </nav>
+</header>
+{% if config.PROXA_TEST_MODE %}
+  <div class="staging-banner" role="status">Version d’essai : utilise uniquement des données que tu acceptes de partager avec les testeurs.</div>
+{% endif %}
+<main id="main-content">
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}
+    <p class="flash {{ cat }}" role="alert">{{ msg }}</p>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="site-footer" id="contact">
+  <div class="footer-inner">
+    <a class="footer-brand" href="{{ url_for('index') }}">
+      <img class="footer-brand-mark" src="{{ url_for('static', filename='proxa-mark.svg') }}" width="43" height="43" alt="">
+      <span><strong>Proxa</strong><small>Le bon professionnel, près de vous.</small></span>
+    </a>
+    <div class="footer-column">
+      <strong>Liens utiles</strong>
+      <a href="{{ url_for('index') }}">Accueil</a>
+      <a href="{{ url_for('categories_page') }}">Catégories</a>
+      <a href="{{ url_for('about') }}">À propos</a>
+      <a href="{{ url_for('login') }}">Connexion</a>
+    </div>
+    <div class="footer-column">
+      <strong>Nos services</strong>
+      <a href="{{ url_for('professionals') }}">Pour les clients</a>
+      <a href="{{ url_for('contact') }}">Contact</a>
+      <a href="{{ url_for('register', role='worker') }}">Pour les professionnels</a>
+      {% if current_user.is_authenticated and current_user.role == 'admin' %}
+        <a href="{{ url_for('admin_reports') }}">Administration</a>
+      {% endif %}
+    </div>
+    <div class="footer-note">
+      <span aria-hidden="true">⌖</span>
+      <p>Des services et des savoir-faire<br>près de chez vous.</p>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© {{ current_year }} Proxa. Tous droits réservés.</span>
+    <span>Construisons ensemble un monde plus connecté. <b aria-hidden="true">♥</b></span>
+  </div>
+</footer>
+{% if not current_user.is_authenticated or current_user.role in ['client', 'worker'] %}
+<nav class="mobile-tab-bar" aria-label="Navigation mobile">
+  <a class="{{ 'is-active' if request.endpoint == 'index' }}" href="{{ url_for('index') }}"><span aria-hidden="true">⌂</span><small>Accueil</small></a>
+  <a class="{{ 'is-active' if request.endpoint in ['professionals', 'map_view'] }}" href="{{ url_for('professionals') }}"><span aria-hidden="true">⌕</span><small>Trouver</small></a>
+  <a class="{{ 'is-active' if request.endpoint == 'client_favorites' }}" href="{{ url_for('client_favorites') if current_user.is_authenticated else url_for('login', next=url_for('client_favorites')) }}"><span aria-hidden="true">♡</span><small>Favoris</small></a>
+  <a class="mobile-messages-link {{ 'is-active' if request.endpoint in ['messages', 'conversation', 'client_messages', 'worker_messages'] }}"
+     href="{{ unread_message_url if unread_message_url else (url_for('messages') if current_user.is_authenticated else url_for('login', next=url_for('messages'))) }}"
+     {% if unread_messages_count %}aria-label="Messages, {{ unread_messages_count }} non lu(s)"{% endif %}>
+    <span class="mobile-tab-icon" aria-hidden="true">✉{% if unread_messages_count %}<i class="messages-unread-dot"></i>{% endif %}</span><small>Messages</small>
+  </a>
+  <a class="{{ 'is-active' if request.endpoint in ['client_profile', 'client_dashboard', 'worker_dashboard'] }}" href="{{ url_for('client_profile') if current_user.is_authenticated else url_for('login') }}"><span aria-hidden="true">●</span><small>Profil</small></a>
+</nav>
+{% endif %}
+</body>
+</html>

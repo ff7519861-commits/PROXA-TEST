@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Avis · Administration Proxa{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <p class="eyebrow">Administration</p><h1>Gestion des avis</h1>
+  <div class="report-list">{% for review in reviews %}
+    <article class="report-card"><div><h2>{{ review.rating }}/5 · {{ review.worker.user.name }}</h2><p>Par {{ review.client.name }} le {{ review.created_at.strftime('%d/%m/%Y') }}{% if review.booking_id %} · Prestation #{{ review.booking_id }}{% endif %}</p><p>{{ review.comment or 'Sans commentaire.' }}</p><p>{{ 'Visible' if review.visible else 'Masqué' }}</p></div>
+      <form method="post" action="{{ url_for('admin_toggle_review', review_id=review.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button secondary" type="submit">{{ 'Masquer' if review.visible else 'Rendre visible' }}</button></form>
+    </article>
+  {% else %}<p class="empty-inline">Aucun avis.</p>{% endfor %}</div>
+</section>
+{% endblock %}

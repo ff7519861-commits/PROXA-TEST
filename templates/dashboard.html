@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Mon espace · Proxa{% endblock %}
+{% block content %}
+<section class="dashboard page-shell">
+  <p class="eyebrow">Mon espace Proxa</p>
+  <h1>Bonjour {{ current_user.name }} 👋</h1>
+  {% if activity_count %}
+    <a class="activity-banner" id="dashboard-activity" href="#dashboard-requests">
+      <span class="activity-banner-icon" aria-hidden="true">🔔</span>
+      <span>
+        <strong>{{ activity_count }} élément{{ 's' if activity_count != 1 else '' }} à traiter</strong>
+        <small>
+          {% if current_user.role == 'worker' %}Consulte tes demandes de prestation.{% else %}Consulte les réponses et avis à laisser.{% endif %}
+        </small>
+      </span>
+      <span class="activity-banner-arrow" aria-hidden="true">→</span>
+    </a>
+  {% else %}
+    <span id="dashboard-activity"></span>
+  {% endif %}
+  {% if current_user.role == 'worker' %}
+    <p class="hero-copy">Gère ton profil et réponds aux demandes des clients.</p>
+    <article class="dashboard-card">
+      <div>
+        <p class="eyebrow">Profil professionnel</p>
+        {% if profile_complete %}
+          <h2>Ton profil est visible dans l’annuaire</h2>
+          <p>{{ profile.trade_name }} · {{ profile.city }}{% if profile.country %}, {{ profile.country }}{% endif %}</p>
+          <a class="text-link" href="{{ url_for('profil_travailleur', id=profile.id) }}">Voir mon profil public →</a>
+        {% else %}
+          <h2>Complète ton profil pour apparaître</h2>
+          <p>Ajoute ton métier, ta ville, un tarif et un moyen de contact.</p>
+        {% endif %}
+      </div>
+      <a class="button primary" href="{{ url_for('edit_profile') }}">
+        {{ 'Modifier mon profil' if profile_complete else 'Compléter mon profil' }}
+      </a>
+    </article>
+    <section class="dashboard-section" id="dashboard-requests">
+      <div class="section-heading"><h2>Demandes reçues</h2><span class="result-count">{{ bookings|length }}</span></div>
+      {% if bookings %}
+        <div class="booking-list">
+          {% for booking in bookings %}
+            <article class="booking-card">
+              <div>
+                <h3>{{ booking.client.name }}</h3>
+                <a class="text-link" href="{{ url_for('conversation', user_id=booking.client_id) }}">Envoyer un message →</a>
+                <p>{{ format_datetime(booking.requested_for) }}</p>
+                {% if booking.details %}<p>{{ booking.details }}</p>{% endif %}
+                <p class="booking-status status-{{ booking.status }}">
+                  {% if booking.status == 'requested' %}En attente{% elif booking.status == 'accepted' %}Acceptée{% elif booking.status == 'completed' %}Terminée{% elif booking.status == 'declined' %}Refusée{% else %}Annulée{% endif %}
+                </p>
+              </div>
+              {% if booking.status == 'requested' %}
+                <div class="card-actions">
+                  <form method="post" action="{{ url_for('update_booking', booking_id=booking.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="accept">
+                    <button class="button primary" type="submit">Accepter</button>
+                  </form>
+                  <form method="post" action="{{ url_for('update_booking', booking_id=booking.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="decline">
+                    <button class="button secondary" type="submit">Refuser</button>
+                  </form>
+                </div>
+              {% elif booking.status == 'accepted' %}
+                <form method="post" action="{{ url_for('update_booking', booking_id=booking.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="complete">
+                  <button class="button primary" type="submit">Marquer terminée</button>
+                </form>
+              {% endif %}
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="empty-inline">Tu n’as pas encore reçu de demande.</p>
+      {% endif %}
+    </section>
+  {% elif current_user.role == 'admin' %}
+    <article class="dashboard-card">
+      <div><p class="eyebrow">Administration</p><h2>Modération Proxa</h2><p>Consulte et traite les signalements envoyés par les utilisateurs.</p></div>
+      <a class="button primary" href="{{ url_for('admin_reports') }}">Voir les signalements</a>
+    </article>
+  {% else %}
+    <p class="hero-copy">Découvre des professionnels près de chez toi, envoie une demande et retrouve tes favoris ici.</p>
+    <article class="dashboard-card">
+      <div><p class="eyebrow">À découvrir</p><h2>Des services près de chez toi</h2><p>Filtre l’annuaire par métier ou par ville.</p></div>
+      <a class="button primary" href="{{ url_for('index') }}">Explorer l’annuaire</a>
+    </article>
+    <section class="dashboard-section" id="dashboard-requests">
+      <div class="section-heading"><h2>Mes demandes</h2><span class="result-count">{{ bookings|length }}</span></div>
+      {% if bookings %}
+        <div class="booking-list">
+          {% for booking in bookings %}
+            <article class="booking-card">
+              <div>
+                <h3><a href="{{ url_for('profil_travailleur', id=booking.worker.id) }}">{{ booking.worker.user.name }} · {{ booking.worker.trade_name }}</a></h3>
+                <a class="text-link" href="{{ url_for('conversation', user_id=booking.worker.user_id) }}">Envoyer un message →</a>
+                <p>{{ format_datetime(booking.requested_for) }}</p>
+                {% if booking.details %}<p>{{ booking.details }}</p>{% endif %}
+                <p class="booking-status status-{{ booking.status }}">
+                  {% if booking.status == 'requested' %}En attente de réponse{% elif booking.status == 'accepted' %}Acceptée{% elif booking.status == 'completed' %}Terminée{% elif booking.status == 'declined' %}Refusée{% else %}Annulée{% endif %}
+                </p>
+              </div>
+              {% if booking.status in ['requested', 'accepted'] %}
+                <form method="post" action="{{ url_for('update_booking', booking_id=booking.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="cancel">
+                  <button class="button secondary" type="submit">Annuler</button>
+                </form>
+              {% endif %}
+              {% if booking in reviews_to_write %}
+                <form method="post" action="{{ url_for('create_review', booking_id=booking.id) }}" class="review-form">
+                  <label>Ta note
+                    <select name="rating" required>
+                      <option value="">Choisir</option>
+                      {% for rating in range(5, 0, -1) %}<option value="{{ rating }}">{{ rating }} / 5</option>{% endfor %}
+                    </select>
+                  </label>
+                  <label>Ton avis (facultatif)<textarea name="comment" maxlength="1000" rows="2"></textarea></label>
+                  <button class="button primary" type="submit">Envoyer mon avis</button>
+                </form>
+              {% endif %}
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="empty-inline">Tu n’as pas encore envoyé de demande.</p>
+      {% endif %}
+    </section>
+    <section class="dashboard-section">
+      <div class="section-heading"><h2>Mes favoris</h2><span class="result-count">{{ favorites|length }}</span></div>
+      {% if favorites %}
+        <div class="worker-grid">
+          {% for favorite in favorites %}
+            <article class="worker-card">
+              <div class="worker-details">
+                <span class="worker-badge">{{ favorite.worker.trade_name }}</span>
+                <h3 class="worker-name">{{ favorite.worker.user.name }}</h3>
+                <p class="worker-location">{{ favorite.worker.city }}</p>
+                <a class="button secondary" href="{{ url_for('profil_travailleur', id=favorite.worker.id) }}">Voir le profil</a>
+              </div>
+              <form method="post" action="{{ url_for('toggle_favorite', worker_id=favorite.worker.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="button favorite-button" type="submit">Retirer ♥</button>
+              </form>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="empty-inline">Ajoute des professionnels à tes favoris depuis l’annuaire.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+</section>
+{% endblock %}

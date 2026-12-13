@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Administration · Proxa{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <p class="eyebrow">Espace administrateur</p><h1>Tableau de bord</h1>
+  <div class="client-shortcuts">
+    <a class="dashboard-card" href="{{ url_for('admin_users') }}"><h2>{{ stats.users }} comptes</h2><p>Gérer les utilisateurs</p></a>
+    <a class="dashboard-card" href="{{ url_for('admin_workers') }}"><h2>{{ stats.workers }} travailleurs</h2><p>Consulter les professionnels</p></a>
+    <a class="dashboard-card" href="{{ url_for('admin_clients') }}"><h2>{{ stats.clients }} clients</h2><p>Consulter les clients</p></a>
+    {% if config.IDENTITY_VERIFICATION_ENABLED %}
+      <a class="dashboard-card" href="{{ url_for('admin_verifications') }}"><h2>{{ stats.pending_verifications }} demandes</h2><p>Vérifications en attente</p></a>
+    {% endif %}
+    <a class="dashboard-card" href="{{ url_for('admin_reports') }}"><h2>{{ stats.open_reports }} signalements</h2><p>À examiner</p></a>
+    <a class="dashboard-card" href="{{ url_for('admin_statistics') }}"><h2>{{ stats.bookings }} rendez-vous</h2><p>Statistiques détaillées</p></a>
+    <a class="dashboard-card" href="{{ url_for('admin_reviews') }}"><h2>Avis</h2><p>Modérer les évaluations</p></a>
+    <a class="dashboard-card" href="{{ url_for('admin_settings') }}"><h2>Catégories</h2><p>Gérer les catégories publiques</p></a>
+  </div>
+</section>
+{% endblock %}
