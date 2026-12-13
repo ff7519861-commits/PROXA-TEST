@@ -5,6 +5,13 @@
   <a class="back-link" href="{{ url_for('client_dashboard') }}">← Espace client</a>
   <p class="eyebrow">{{ 'Profil personnel' if current_user.role == 'worker' else 'Espace client' }}</p>
   <h1>Mon profil personnel</h1>
+  <div class="personal-photo-setting">
+    <span class="personal-photo-preview">
+      {% if current_user.photo %}<img src="{{ current_user.photo }}" alt="Photo de {{ current_user.name }}">{% else %}{{ current_user.name[:1]|upper }}{% endif %}
+    </span>
+    <span><strong>Photo de profil</strong><small>Ajoute une photo pour personnaliser ton compte.</small></span>
+    <a class="button secondary" href="{{ url_for('profile_photo_setup') }}">Modifier</a>
+  </div>
   <form method="post" class="form profile-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>Nom<input name="name" maxlength="100" required value="{{ request.form.get('name', current_user.name) }}"></label>

@@ -1,70 +1,133 @@
 {% extends "base.html" %}
 {% block title %}Messagerie · Proxa{% endblock %}
+{% block body_class %}inbox-body{% endblock %}
 {% block content %}
-<section class="page-shell messages-page">
-  <a class="back-link" href="{{ url_for('dashboard') }}">← Retour à mon espace</a>
-  <div class="messages-heading">
-    <div>
-      <p class="eyebrow">Messagerie</p>
-      <h1>Mes conversations</h1>
+<section class="messages-page">
+  <header class="inbox-topbar">
+    <a class="inbox-brand" href="{{ url_for('index') }}" aria-label="Proxa, accueil">
+      <img src="{{ url_for('static', filename='proxa-mark.svg') }}" width="48" height="48" alt="">
+    </a>
+    <div class="inbox-top-actions">
+      <a class="inbox-notifications" href="{{ url_for('client_notifications') if current_user.role == 'client' else url_for('worker_notifications') }}" aria-label="Notifications">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+        {% if unread_notifications_count %}<i>{{ unread_notifications_count }}</i>{% endif %}
+      </a>
+      <button class="inbox-search-button" type="button" data-focus-conversation-search aria-label="Rechercher une conversation">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16 16 5 5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="inbox-content">
+    <div class="messages-heading">
+      <h1>Messages</h1>
+      <p>Discutez avec vos professionnels</p>
+    </div>
+
+    <label class="conversation-search" for="conversation-search">
+      <span aria-hidden="true">⌕</span>
+      <input id="conversation-search" type="search" placeholder="Rechercher un professionnel ou une conversation…" data-conversation-search>
+    </label>
+
+    <section class="favorites-strip" aria-label="Mes favoris">
+      <a class="favorite-shortcut" href="{{ url_for('client_favorites') if current_user.role == 'client' else url_for('professionals') }}">
+        <span aria-hidden="true">★</span>
+        <strong>Mes<br>Favoris</strong>
+      </a>
+      {% for favorite in favorite_profiles %}
+        <a class="favorite-person" href="{{ url_for('profil_travailleur', id=favorite.worker.id) }}">
+          <span class="favorite-person-photo">
+            {% if favorite.worker.photo %}
+              <img src="{{ favorite.worker.photo }}" alt="">
+            {% else %}
+              <span>{{ favorite.worker.user.name[:1]|upper }}</span>
+            {% endif %}
+            {% if favorite.worker.identity_status == 'verified' %}<i aria-label="Identité vérifiée">✓</i>{% endif %}
+          </span>
+          <strong>{{ favorite.worker.user.name }}</strong>
+          <small>{{ favorite.worker.trade_name or 'Professionnel' }}</small>
+        </a>
+      {% endfor %}
+      {% if not favorite_profiles %}
+        <p class="favorites-empty">Tes professionnels favoris apparaîtront ici.</p>
+      {% endif %}
+    </section>
+
+    <div class="inbox-section-title">
+      <h2>Conversations</h2>
+      <span>{{ participants|length }}</span>
     </div>
   </div>
 
-  <div class="messaging-layout">
+  <div class="messaging-layout {{ 'has-conversation' if conversation }}">
     <aside class="conversation-list" aria-label="Liste des conversations">
       {% if participants %}
         {% for participant in participants %}
           <a class="conversation-item {{ 'is-active' if conversation and conversation.id == participant.user.id }}"
-             href="{{ url_for('conversation', user_id=participant.user.id) }}">
-            <span class="conversation-avatar" aria-hidden="true">{{ participant.user.name[:1]|upper }}</span>
+             href="{{ url_for('conversation', user_id=participant.user.id) }}"
+             data-conversation-item data-search-name="{{ participant.user.name|lower }}">
+            <span class="conversation-avatar-wrap">
+              <span class="conversation-avatar" aria-hidden="true">
+                {% if participant.user.profile and participant.user.profile.photo %}
+                  <img src="{{ participant.user.profile.photo }}" alt="">
+                {% else %}
+                  {{ participant.user.name[:1]|upper }}
+                {% endif %}
+              </span>
+              {% if participant.user.profile and participant.user.profile.availability_status == 'available' and participant.user.profile.available %}
+                <i class="conversation-online-dot" aria-label="Disponible"></i>
+              {% endif %}
+            </span>
             <span class="conversation-summary">
-              <strong>{{ participant.user.name }}</strong>
+              <strong>{{ participant.user.name }}{% if participant.user.profile and participant.user.profile.identity_status == 'verified' %}<i class="conversation-verified" aria-label="Identité vérifiée">✓</i>{% endif %}</strong>
               <small>{{ participant.latest.body[:70] }}{% if participant.latest.body|length > 70 %}…{% endif %}</small>
             </span>
-            {% if participant.unread %}<span class="conversation-unread">{{ participant.unread }}</span>{% endif %}
+            <span class="conversation-meta">
+              <time datetime="{{ participant.latest.created_at.isoformat() }}">{{ participant.latest.created_at.strftime('%H:%M') }}</time>
+              {% if participant.unread %}<span class="conversation-unread">{{ participant.unread }}</span>{% endif %}
+            </span>
           </a>
         {% endfor %}
       {% else %}
-        <p class="conversation-empty">Aucune conversation pour le moment.</p>
+        <div class="conversation-empty-card">
+          <span aria-hidden="true">✉</span>
+          <strong>Aucune conversation pour le moment</strong>
+          <p>Contacte un professionnel pour commencer à échanger.</p>
+          <a class="button primary" href="{{ url_for('professionals') }}">Découvrir les professionnels</a>
+        </div>
       {% endif %}
     </aside>
 
+    {% if conversation %}
     <section class="conversation-panel">
-      {% if conversation %}
-        <header class="conversation-header">
-          <div>
-            <strong>{{ conversation.name }}</strong>
-            <small>{{ 'Professionnel' if conversation.role == 'worker' else 'Client' }}</small>
-          </div>
-        </header>
-        <div class="message-history" id="message-history">
-          {% if conversation_messages %}
-            {% for message in conversation_messages %}
-              <article class="message-bubble {{ 'is-mine' if message.sender_id == current_user.id else 'is-theirs' }}">
-                <p>{{ message.body }}</p>
-                <time datetime="{{ message.created_at.isoformat() }}">{{ format_datetime(message.created_at) }}</time>
-              </article>
-            {% endfor %}
-          {% else %}
-            <p class="conversation-empty">Commence la conversation avec {{ conversation.name }}.</p>
-          {% endif %}
+      <header class="conversation-header">
+        <div>
+          <strong>{{ conversation.name }}</strong>
+          <small>{{ 'Professionnel' if conversation.role == 'worker' else 'Client' }}</small>
         </div>
-        <form method="post" class="message-compose">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <label for="message-body">Votre message</label>
-          <div class="message-compose-row">
-            <textarea id="message-body" name="body" maxlength="2000" rows="2" required placeholder="Écrire un message…"></textarea>
-            <button class="button primary" type="submit">Envoyer</button>
-          </div>
-        </form>
-      {% else %}
-        <div class="conversation-placeholder">
-          <span aria-hidden="true">✉</span>
-          <h2>Sélectionne une conversation</h2>
-          <p>Retrouve ici tes échanges avec les clients et les professionnels.</p>
+      </header>
+      <div class="message-history" id="message-history">
+        {% if conversation_messages %}
+          {% for message in conversation_messages %}
+            <article class="message-bubble {{ 'is-mine' if message.sender_id == current_user.id else 'is-theirs' }}">
+              <p>{{ message.body }}</p>
+              <time datetime="{{ message.created_at.isoformat() }}">{{ format_datetime(message.created_at) }}</time>
+            </article>
+          {% endfor %}
+        {% else %}
+          <p class="conversation-empty">Commence la conversation avec {{ conversation.name }}.</p>
+        {% endif %}
+      </div>
+      <form method="post" class="message-compose">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="message-body">Votre message</label>
+        <div class="message-compose-row">
+          <textarea id="message-body" name="body" maxlength="2000" rows="2" required placeholder="Écrire un message…"></textarea>
+          <button class="button primary" type="submit">Envoyer</button>
         </div>
-      {% endif %}
+      </form>
     </section>
+    {% endif %}
   </div>
 </section>
 {% endblock %}

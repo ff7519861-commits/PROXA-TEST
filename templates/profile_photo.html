@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Ajouter une photo · Proxa{% endblock %}
+{% block body_class %}auth-flow-body{% endblock %}
+{% block content %}
+<section class="auth-flow-page">
+  <div class="auth-form-card photo-setup-card">
+    <a class="auth-back-link" href="{{ url_for('dashboard') }}" aria-label="Retour à mon espace">←</a>
+    <a class="auth-brand" href="{{ url_for('index') }}">
+      <img src="{{ url_for('static', filename='proxa-mark.svg') }}" width="54" height="54" alt="">
+      <span><strong>PROXA</strong><small>Connectez · Trouvez · Évoluez</small></span>
+    </a>
+    <div class="photo-setup-heading">
+      <p class="eyebrow">Dernière étape</p>
+      <h1>Ajouter une photo</h1>
+      <p class="form-lead">Une photo aide les clients et les professionnels à te reconnaître.</p>
+    </div>
+
+    <div class="photo-preview" data-photo-preview>
+      {% if current_photo %}
+        <img src="{{ current_photo }}" alt="Ta photo de profil" data-photo-preview-image>
+        <span class="photo-preview-placeholder" data-photo-preview-placeholder hidden>{{ current_user.name[:1]|upper }}</span>
+      {% else %}
+        <img src="" alt="Aperçu de la photo choisie" data-photo-preview-image hidden>
+        <span class="photo-preview-placeholder" data-photo-preview-placeholder>{{ current_user.name[:1]|upper }}</span>
+      {% endif %}
+      <span class="photo-camera-badge" aria-hidden="true">⌖</span>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="photo-setup-form" data-profile-photo-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <input class="photo-file-input" type="file" name="photo_gallery" accept="image/jpeg,image/png,image/webp" data-photo-input="gallery">
+      <input class="photo-file-input" type="file" name="photo_camera" accept="image/jpeg,image/png,image/webp" capture="user" data-photo-input="camera">
+      <button class="button primary photo-pick-button" type="button" data-photo-picker="gallery">▣ <span>Choisir dans la galerie</span></button>
+      <button class="button secondary photo-pick-button" type="button" data-photo-picker="camera">◎ <span>Prendre une photo</span></button>
+      {% if current_photo %}
+        <button class="button photo-delete-button" type="submit" name="action" value="delete" data-photo-delete>⌫ <span>Supprimer la photo</span></button>
+      {% endif %}
+      <p class="photo-or-divider">ou</p>
+      <p class="photo-help"><span aria-hidden="true">✓</span> Ta photo aide les autres utilisateurs à te reconnaître.</p>
+      <button class="button primary form-submit photo-save-button" type="submit" name="action" value="save">Enregistrer et continuer</button>
+      <button class="photo-skip-button" type="submit" name="action" value="skip">Plus tard</button>
+      <small class="photo-format-note">JPG, PNG ou WebP · 5 Mo maximum</small>
+    </form>
+  </div>
+</section>
+{% endblock %}

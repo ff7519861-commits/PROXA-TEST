@@ -1,26 +1,57 @@
 {% extends "base.html" %}
-{% block title %}Connexion · Proxa{% endblock %}
+{% block title %}{{ 'Se connecter' if show_login_form else 'Bienvenue sur PROXA' }} · Proxa{% endblock %}
+{% block body_class %}auth-flow-body{% endblock %}
 {% block content %}
-<section class="page-shell form-page">
-  <div class="form-intro">
-    <span class="form-icon" aria-hidden="true">↗</span>
-    <div>
-  <p class="eyebrow">Ravi de te revoir</p>
-  <h1>Se connecter</h1>
+<section class="auth-flow-page">
+  {% if show_login_form %}
+    <div class="auth-form-card">
+      <a class="auth-back-link" href="{{ url_for('login', next=request.args.get('next', request.form.get('next', ''))) }}" aria-label="Retour">←</a>
+      <a class="auth-brand" href="{{ url_for('index') }}">
+        <img src="{{ url_for('static', filename='proxa-mark.svg') }}" width="54" height="54" alt="">
+        <span><strong>PROXA</strong><small>Connectez · Trouvez · Évoluez</small></span>
+      </a>
+      <p class="eyebrow">Ravi de te revoir</p>
+      <h1>Se connecter</h1>
       <p class="form-lead">Connecte-toi pour retrouver tes demandes et tes professionnels favoris.</p>
+      <form method="post" class="form auth-login-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.form.get('next', request.args.get('next', '')) }}">
+        <label>Adresse e-mail
+          <input name="email" type="email" autocomplete="email" required value="{{ request.form.get('email', '') }}">
+        </label>
+        <label>Mot de passe
+          <input name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="button primary form-submit" type="submit">Se connecter</button>
+      </form>
+      <p class="auth-switch">Nouveau sur Proxa ? <a href="{{ url_for('register') }}">Créer un compte</a></p>
     </div>
-  </div>
-  <form method="post" class="form">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <input type="hidden" name="next" value="{{ request.form.get('next', request.args.get('next', '')) }}">
-    <label>Adresse e-mail
-      <input name="email" type="email" autocomplete="email" required value="{{ request.form.get('email', '') }}">
-    </label>
-    <label>Mot de passe
-      <input name="password" type="password" autocomplete="current-password" required>
-    </label>
-    <button class="button primary form-submit" type="submit">Se connecter</button>
-  </form>
-  <p class="alt">Nouveau sur Proxa ? <a href="{{ url_for('register') }}">Créer un compte gratuitement</a></p>
+  {% else %}
+    <div class="auth-welcome-page">
+      <div class="auth-welcome-art" aria-hidden="true">
+        <div class="auth-art-sun"></div>
+        <div class="auth-art-city"><i></i><i></i><i></i><i></i><i></i></div>
+        <span class="auth-art-handshake">🤝</span>
+      </div>
+      <a class="auth-welcome-brand" href="{{ url_for('index') }}">
+        <img src="{{ url_for('static', filename='proxa-mark.svg') }}" width="72" height="72" alt="">
+        <strong>PROXA</strong>
+        <small>Connectez · Trouvez · Évoluez</small>
+      </a>
+      <div class="auth-welcome-copy">
+        <p class="eyebrow">Bienvenue sur PROXA</p>
+        <h1>Les bons services,<br>près de chez vous.</h1>
+        <p>La plateforme qui rapproche les professionnels et leurs clients.</p>
+        <a class="button primary auth-main-action" href="{{ url_for('login', form=1, next=request.args.get('next', '')) }}">Se connecter</a>
+        <a class="button secondary auth-create-action" href="{{ url_for('register') }}">Créer un compte</a>
+        <span class="auth-or">ou continuer avec</span>
+        <div class="auth-provider-buttons">
+          <button type="button" disabled aria-disabled="true"><b aria-hidden="true">G</b> Google <small>Bientôt</small></button>
+          <button type="button" disabled aria-disabled="true"><b aria-hidden="true">●</b> Apple <small>Bientôt</small></button>
+        </div>
+        <p class="auth-switch">Vous avez déjà un compte ? <a href="{{ url_for('login', form=1, next=request.args.get('next', '')) }}">Se connecter</a></p>
+      </div>
+    </div>
+  {% endif %}
 </section>
 {% endblock %}

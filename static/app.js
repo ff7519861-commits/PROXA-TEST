@@ -19,7 +19,181 @@ if (rateType && rateLabel && rateAmount && rateHint) {
   };
 
   rateType.addEventListener("change", updateRateFields);
+  document.querySelectorAll('input[name="rate_type_choice"]').forEach((choice) => {
+    choice.addEventListener("change", () => {
+      if (!choice.checked) return;
+      rateType.value = choice.value;
+      rateType.dispatchEvent(new Event("change"));
+    });
+  });
   updateRateFields();
+}
+
+const profileWizard = document.querySelector("[data-profile-wizard]");
+if (profileWizard) {
+  const panels = [...profileWizard.querySelectorAll("[data-wizard-panel]")];
+  const progressSteps = [...profileWizard.querySelectorAll("[data-wizard-progress]")];
+  let currentStep = Number(profileWizard.dataset.currentStep) || 1;
+  const showStep = (step) => {
+    currentStep = Math.min(Math.max(step, 1), panels.length);
+    panels.forEach((panel) => {
+      panel.hidden = Number(panel.dataset.wizardPanel) !== currentStep;
+    });
+    progressSteps.forEach((item) => {
+      const stepNumber = Number(item.dataset.wizardProgress);
+      item.classList.toggle("is-current", stepNumber === currentStep);
+      item.classList.toggle("is-complete", stepNumber < currentStep);
+      if (stepNumber === currentStep) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+    });
+    profileWizard.dataset.currentStep = String(currentStep);
+    const heading = panels.find((panel) => Number(panel.dataset.wizardPanel) === currentStep)?.querySelector("h2");
+    if (heading) heading.focus({ preventScroll: true });
+    window.scrollTo({ top: profileWizard.getBoundingClientRect().top + window.scrollY - 90, behavior: "smooth" });
+  };
+  const validateCurrentStep = () => {
+    const panel = panels.find((item) => Number(item.dataset.wizardPanel) === currentStep);
+    if (!panel) return true;
+    const invalidField = [...panel.querySelectorAll("input, textarea, select")]
+      .find((field) => !field.disabled && !field.checkValidity());
+    if (invalidField) {
+      invalidField.reportValidity();
+      return false;
+    }
+    return true;
+  };
+
+  profileWizard.querySelectorAll("[data-wizard-next]").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (validateCurrentStep()) showStep(currentStep + 1);
+    });
+  });
+  profileWizard.querySelectorAll("[data-wizard-prev]").forEach((button) => {
+    button.addEventListener("click", () => showStep(currentStep - 1));
+  });
+
+  const previewBindings = [
+    ['[name="trade_name"]', "[data-preview-trade]", "Ton métier"],
+    ['[name="city"]', "[data-preview-city-label]", "Ta ville"],
+    ['[name="bio"]', "[data-preview-bio-text]", "Ta description professionnelle apparaîtra ici."],
+  ];
+  previewBindings.forEach(([selector, previewSelector, fallback]) => {
+    const input = profileWizard.querySelector(selector);
+    const preview = profileWizard.querySelector(previewSelector);
+    if (!input || !preview) return;
+    input.addEventListener("input", () => {
+      preview.textContent = input.value.trim() || fallback;
+    });
+  });
+  const servicesField = profileWizard.querySelector("[data-service-value]");
+  const servicesPreview = profileWizard.querySelector(".profile-wizard-preview-services");
+  if (servicesField && servicesPreview) {
+    servicesField.addEventListener("input", () => {
+      servicesPreview.textContent = servicesField.value.trim() || "Tes services apparaîtront ici.";
+    });
+  }
+
+  const jobInput = profileWizard.querySelector("#primary-job");
+  const suggestionsContainer = profileWizard.querySelector("[data-service-options]");
+  const addServiceInput = profileWizard.querySelector("[data-custom-service-input]");
+  const serviceValue = profileWizard.querySelector("[data-service-value]");
+  if (jobInput && suggestionsContainer && serviceValue) {
+    let suggestedServices = [];
+    const getSelectedServices = () => serviceValue.value.split(",").map((service) => service.trim()).filter(Boolean);
+    const renderServiceOptions = () => {
+      const selectedServices = getSelectedServices();
+      const allServices = [...new Set([...suggestedServices, ...selectedServices])];
+      suggestionsContainer.replaceChildren();
+      if (!allServices.length) {
+        const message = document.createElement("p");
+        message.className = "form-hint";
+        message.textContent = "Aucune suggestion pour ce métier. Tu peux saisir tes services ci-dessous.";
+        suggestionsContainer.append(message);
+        return;
+      }
+      allServices.forEach((service) => {
+        const label = document.createElement("label");
+        label.className = "service-suggestion";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = service;
+        checkbox.checked = selectedServices.some((item) => item.toLocaleLowerCase("fr") === service.toLocaleLowerCase("fr"));
+        const text = document.createElement("span");
+        text.textContent = service;
+        checkbox.addEventListener("change", () => {
+          const current = getSelectedServices();
+          const matchIndex = current.findIndex((item) => item.toLocaleLowerCase("fr") === service.toLocaleLowerCase("fr"));
+          if (checkbox.checked && matchIndex === -1) current.push(service);
+          if (!checkbox.checked && matchIndex !== -1) current.splice(matchIndex, 1);
+          serviceValue.value = current.join(", ");
+          serviceValue.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        label.append(checkbox, text);
+        suggestionsContainer.append(label);
+      });
+    };
+    let serviceRequest = 0;
+    const loadServiceOptions = async () => {
+      const job = jobInput.value.trim();
+      const requestId = ++serviceRequest;
+      if (job.length < 2) {
+        suggestedServices = [];
+        renderServiceOptions();
+        return;
+      }
+      try {
+        const response = await fetch(`/api/metiers/${encodeURIComponent(job)}`);
+        if (!response.ok) {
+          if (response.status !== 404) throw new Error("Suggestions de services indisponibles");
+          suggestedServices = [];
+        } else {
+          const data = await response.json();
+          suggestedServices = Array.isArray(data.services) ? data.services : [];
+        }
+        if (requestId === serviceRequest) renderServiceOptions();
+      } catch (error) {
+        if (requestId === serviceRequest) {
+          suggestionsContainer.textContent = "Suggestions indisponibles pour le moment. Tu peux saisir tes services ci-dessous.";
+        }
+      }
+    };
+    jobInput.addEventListener("change", loadServiceOptions);
+    jobInput.addEventListener("input", () => {
+      window.clearTimeout(jobInput.serviceSuggestionTimer);
+      jobInput.serviceSuggestionTimer = window.setTimeout(loadServiceOptions, 250);
+    });
+    if (addServiceInput) {
+      profileWizard.querySelector("[data-add-custom-service]")?.addEventListener("click", () => {
+        const service = addServiceInput.value.trim();
+        if (!service) {
+          addServiceInput.focus();
+          return;
+        }
+        const selected = getSelectedServices();
+        if (!selected.some((item) => item.toLocaleLowerCase("fr") === service.toLocaleLowerCase("fr"))) {
+          selected.push(service);
+          serviceValue.value = selected.join(", ");
+        }
+        if (!suggestedServices.some((item) => item.toLocaleLowerCase("fr") === service.toLocaleLowerCase("fr"))) {
+          suggestedServices.push(service);
+        }
+        addServiceInput.value = "";
+        renderServiceOptions();
+        serviceValue.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      addServiceInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          profileWizard.querySelector("[data-add-custom-service]")?.click();
+        }
+      });
+    }
+    serviceValue.addEventListener("input", renderServiceOptions);
+    renderServiceOptions();
+    if (jobInput.value.trim()) loadServiceOptions();
+  }
+
+  showStep(currentStep);
 }
 
 document.querySelectorAll('select[name="category_slug"]').forEach((categorySelect) => {
@@ -186,6 +360,92 @@ const bindShareButtons = (root = document) => {
   });
 };
 bindShareButtons();
+
+const conversationSearch = document.querySelector("[data-conversation-search]");
+if (conversationSearch) {
+  const conversationItems = document.querySelectorAll("[data-conversation-item]");
+  conversationSearch.addEventListener("input", () => {
+    const query = conversationSearch.value.trim().toLocaleLowerCase("fr");
+    conversationItems.forEach((item) => {
+      const name = item.dataset.searchName || "";
+      const preview = item.querySelector(".conversation-summary small")?.textContent || "";
+      item.hidden = !`${name} ${preview}`.toLocaleLowerCase("fr").includes(query);
+    });
+  });
+}
+
+const focusConversationSearch = document.querySelector("[data-focus-conversation-search]");
+if (focusConversationSearch && conversationSearch) {
+  focusConversationSearch.addEventListener("click", () => conversationSearch.focus());
+}
+
+const profileMenu = document.querySelector("[data-profile-menu]");
+const openProfileMenu = document.querySelector("[data-profile-menu-open]");
+const closeProfileMenu = document.querySelector("[data-profile-menu-close]");
+if (profileMenu && openProfileMenu && closeProfileMenu) {
+  openProfileMenu.addEventListener("click", () => profileMenu.showModal());
+  closeProfileMenu.addEventListener("click", () => profileMenu.close());
+  profileMenu.addEventListener("click", (event) => {
+    if (event.target === profileMenu) profileMenu.close();
+  });
+}
+
+const registerStepper = document.querySelector("[data-register-stepper]");
+if (registerStepper) {
+  const roleStep = registerStepper.querySelector("[data-role-step]");
+  const accountStep = registerStepper.querySelector("[data-account-step]");
+  const stepLabel = registerStepper.querySelector("[data-register-step-label]");
+  const stepTitle = registerStepper.querySelector("[data-register-step-title]");
+  const stepDescription = registerStepper.querySelector("[data-register-step-description]");
+  const showAccountStep = () => {
+    roleStep.hidden = true;
+    accountStep.hidden = false;
+    stepLabel.textContent = "Étape 2 sur 2";
+    stepTitle.textContent = "Tes informations";
+    stepDescription.textContent = "Crée ton compte pour continuer.";
+    accountStep.querySelector('input[name="name"]').focus();
+  };
+  const showRoleStep = () => {
+    accountStep.hidden = true;
+    roleStep.hidden = false;
+    stepLabel.textContent = "Étape 1 sur 2";
+    stepTitle.textContent = "Créer un compte";
+    stepDescription.textContent = "Choisis ton profil pour continuer.";
+  };
+
+  if (registerStepper.dataset.showAccountStep === "true") showAccountStep();
+  registerStepper.querySelector("[data-register-next]").addEventListener("click", showAccountStep);
+  registerStepper.querySelector("[data-register-back]").addEventListener("click", showRoleStep);
+}
+
+const profilePhotoForm = document.querySelector("[data-profile-photo-form]");
+if (profilePhotoForm) {
+  const previewImage = profilePhotoForm.parentElement.querySelector("[data-photo-preview-image]");
+  const previewPlaceholder = profilePhotoForm.parentElement.querySelector("[data-photo-preview-placeholder]");
+  let previewUrl = null;
+  profilePhotoForm.querySelectorAll("[data-photo-picker]").forEach((button) => {
+    button.addEventListener("click", () => {
+      profilePhotoForm.querySelector(`[data-photo-input="${button.dataset.photoPicker}"]`).click();
+    });
+  });
+  profilePhotoForm.querySelectorAll("[data-photo-input]").forEach((input) => {
+    input.addEventListener("change", () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(file);
+      previewImage.src = previewUrl;
+      previewImage.hidden = false;
+      if (previewPlaceholder) previewPlaceholder.hidden = true;
+    });
+  });
+  const deletePhotoButton = profilePhotoForm.querySelector("[data-photo-delete]");
+  if (deletePhotoButton) {
+    deletePhotoButton.addEventListener("click", (event) => {
+      if (!window.confirm("Supprimer ta photo de profil ?")) event.preventDefault();
+    });
+  }
+}
 
 const smartJobInputs = document.querySelectorAll('input[name="trade_name"][list="job-suggestions"], #primary-job');
 smartJobInputs.forEach((jobInput) => {

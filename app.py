@@ -185,6 +185,7 @@ class User(UserMixin, db.Model):
     created_at = db.Column(db.DateTime, default=now)
     phone = db.Column(db.String(30))
     city = db.Column(db.String(80))
+    photo = db.Column(db.String(255))
     share_location_allowed = db.Column(db.Boolean, nullable=False, default=False)
     active = db.Column(db.Boolean, nullable=False, default=True)
     profile = db.relationship("WorkerProfile", backref="user", uselist=False)
@@ -217,6 +218,7 @@ class WorkerProfile(db.Model):
     latitude = db.Column(db.Float)
     longitude = db.Column(db.Float)
     skills = db.Column(db.String(500))
+    experience_years = db.Column(db.String(30))
     experience = db.Column(db.String(1000))
     specialization = db.Column(db.String(200))
     portfolio_urls = db.Column(db.Text)
@@ -338,6 +340,7 @@ def init_db():
     user_migrations = {
         "phone": "ALTER TABLE user ADD COLUMN phone VARCHAR(30)",
         "city": "ALTER TABLE user ADD COLUMN city VARCHAR(80)",
+        "photo": "ALTER TABLE user ADD COLUMN photo VARCHAR(255)",
         "share_location_allowed": "ALTER TABLE user ADD COLUMN share_location_allowed BOOLEAN NOT NULL DEFAULT 0",
         "active": "ALTER TABLE user ADD COLUMN active BOOLEAN NOT NULL DEFAULT 1",
     }
@@ -366,6 +369,7 @@ def init_db():
         "category_slug": "ALTER TABLE worker_profile ADD COLUMN category_slug VARCHAR(40)",
         "subcategory_slug": "ALTER TABLE worker_profile ADD COLUMN subcategory_slug VARCHAR(80)",
         "skills": "ALTER TABLE worker_profile ADD COLUMN skills VARCHAR(500)",
+        "experience_years": "ALTER TABLE worker_profile ADD COLUMN experience_years VARCHAR(30)",
         "experience": "ALTER TABLE worker_profile ADD COLUMN experience VARCHAR(1000)",
         "specialization": "ALTER TABLE worker_profile ADD COLUMN specialization VARCHAR(200)",
         "portfolio_urls": "ALTER TABLE worker_profile ADD COLUMN portfolio_urls TEXT",
@@ -934,8 +938,12 @@ def register():
             db.session.commit()
 
             login_user(user)
-            return redirect(url_for("dashboard"))
-    return render_template("register.html", role=role)
+            return redirect(url_for("profile_photo_setup"))
+    return render_template(
+        "register.html",
+        role=role,
+        show_account_step=request.method == "POST",
+    )
 
 
 @app.route("/professionnels")
@@ -1437,7 +1445,108 @@ def login():
                 or url_for("dashboard")
             )
         flash("Adresse e-mail ou mot de passe incorrect.", "error")
-    return render_template("login.html")
+    return render_template(
+        "login.html",
+        show_login_form=request.method == "POST" or request.args.get("form") == "1",
+    )
+
+
+@app.route("/profil/photo", methods=["GET", "POST"])
+@login_required
+def profile_photo_setup():
+    profile = current_user.profile if current_user.role == "worker" else None
+    current_photo = (
+        profile.photo if profile and profile.photo
+        else current_user.photo
+    )
+    photo_directory = os.path.join(
+        app.static_folder, "uploads", "profile-photos"
+    )
+
+    def remove_stored_photo(photo_url):
+        if not photo_url:
+            return
+        parsed = urlparse(photo_url)
+        prefix = "/static/uploads/profile-photos/"
+        if parsed.scheme or parsed.netloc or not parsed.path.startswith(prefix):
+            return
+        filename = parsed.path[len(prefix):]
+        if filename and filename == os.path.basename(filename):
+            filepath = os.path.join(photo_directory, filename)
+            if os.path.isfile(filepath):
+                os.remove(filepath)
+
+    if request.method == "POST":
+        action = request.form.get("action", "save")
+        next_url = safe_local_url(request.form.get("next")) or url_for("dashboard")
+        if action in ("skip", "continue"):
+            return redirect(next_url)
+        if action == "delete":
+            old_photos = {current_user.photo, profile.photo if profile else None}
+            current_user.photo = None
+            if profile:
+                profile.photo = None
+            db.session.commit()
+            for old_photo in old_photos:
+                remove_stored_photo(old_photo)
+            flash("Ta photo de profil a été supprimée.", "success")
+            return redirect(url_for("profile_photo_setup"))
+        if action != "save":
+            abort(400)
+
+        uploaded_photo = (
+            request.files.get("photo_gallery")
+            or request.files.get("photo_camera")
+        )
+        if not uploaded_photo or not uploaded_photo.filename:
+            if current_photo:
+                return redirect(next_url)
+            flash("Choisis une photo ou sélectionne « Plus tard ».", "error")
+            return render_template(
+                "profile_photo.html",
+                current_photo=current_photo,
+                next_url=next_url,
+            )
+
+        image_data = uploaded_photo.read(5 * 1024 * 1024 + 1)
+        if len(image_data) > 5 * 1024 * 1024:
+            flash("La photo ne doit pas dépasser 5 Mo.", "error")
+        else:
+            image_extension = None
+            if image_data.startswith(b"\xff\xd8\xff"):
+                image_extension = "jpg"
+            elif image_data.startswith(b"\x89PNG\r\n\x1a\n"):
+                image_extension = "png"
+            elif (
+                len(image_data) >= 12
+                and image_data[:4] == b"RIFF"
+                and image_data[8:12] == b"WEBP"
+            ):
+                image_extension = "webp"
+            if image_extension is None:
+                flash("Format non pris en charge. Utilise une image JPG, PNG ou WebP.", "error")
+            else:
+                os.makedirs(photo_directory, exist_ok=True)
+                filename = f"{secrets.token_hex(16)}.{image_extension}"
+                with open(os.path.join(photo_directory, filename), "xb") as image_file:
+                    image_file.write(image_data)
+                image_url = f"/static/uploads/profile-photos/{filename}"
+                old_photos = {current_user.photo, profile.photo if profile else None}
+                current_user.photo = image_url
+                if profile:
+                    profile.photo = image_url
+                db.session.commit()
+                for old_photo in old_photos:
+                    if old_photo != image_url:
+                        remove_stored_photo(old_photo)
+                flash("Ta photo de profil a été enregistrée.", "success")
+                return redirect(next_url)
+
+    return render_template(
+        "profile_photo.html",
+        current_photo=current_photo,
+        next_url=safe_local_url(request.form.get("next")) or url_for("dashboard"),
+    )
 
 
 @app.route("/logout", methods=["POST"])
@@ -2004,6 +2113,16 @@ def profil_travailleur(id):
         Review.booking_id.isnot(None),
         Review.visible.is_(True),
     ).order_by(Review.created_at.desc())
+    review_booking = None
+    if current_user.is_authenticated and current_user.role in ("client", "worker"):
+        review_booking = Booking.query.outerjoin(
+            Review, Review.booking_id == Booking.id
+        ).filter(
+            Booking.client_id == current_user.id,
+            Booking.worker_id == profile.id,
+            Booking.status == "completed",
+            Review.id.is_(None),
+        ).order_by(Booking.requested_for.desc()).first()
     return render_template(
         "profil.html",
         travailleur=profile,
@@ -2029,6 +2148,7 @@ def profil_travailleur(id):
         vertical_mode=vertical_mode,
         discovery_return=discovery_return,
         discovery_navigation=discovery_navigation,
+        review_booking_id=review_booking.id if review_booking else None,
     )
 
 
@@ -2061,6 +2181,7 @@ def edit_profile():
             "whatsapp": normalize_haitian_phone(request.form.get("whatsapp", "").strip()),
             "photo": request.form.get("photo", "").strip(),
             "skills": request.form.get("skills", "").strip(),
+            "experience_years": request.form.get("experience_years", "").strip(),
             "experience": request.form.get("experience", "").strip(),
             "specialization": request.form.get("specialization", "").strip(),
             "portfolio_urls": request.form.get("portfolio_urls", "").strip(),
@@ -2112,6 +2233,7 @@ def edit_profile():
             "whatsapp": 30,
             "photo": 200,
             "skills": 500,
+            "experience_years": 30,
             "experience": 1000,
             "specialization": 200,
             "portfolio_urls": 2000,
@@ -2129,6 +2251,7 @@ def edit_profile():
             "whatsapp": "Le numéro WhatsApp",
             "photo": "Le lien de la photo",
             "skills": "Les compétences",
+            "experience_years": "L’expérience",
             "experience": "L’expérience",
             "specialization": "La spécialisation",
             "portfolio_urls": "Les liens du portfolio",
@@ -2152,6 +2275,14 @@ def edit_profile():
             errors.append("Choisis une sous-catégorie disponible.")
         if not values["city"]:
             errors.append("Indique ta ville ou ton quartier.")
+        if values["experience_years"] and values["experience_years"] not in {
+            "Moins d’un an",
+            "1 à 3 ans",
+            "4 à 7 ans",
+            "8 à 15 ans",
+            "Plus de 15 ans",
+        }:
+            errors.append("Choisis une durée d’expérience proposée.")
         if rate_type not in (*RATE_TYPES, "custom"):
             errors.append("Choisis un mode de tarification valide.")
         if rate_type == "custom" and profile.rate_type != "custom":
@@ -2181,11 +2312,28 @@ def edit_profile():
         if errors:
             for error in errors:
                 flash(error, "error")
+            wizard_step = 1
+            error_groups = (
+                (1, ("métier", "catégorie", "sous-catégorie", "expérience")),
+                (2, ("service", "compétence")),
+                (3, ("tarif", "tarification")),
+                (4, ("ville", "zone", "position")),
+                (5, ("contact", "téléphone", "whatsapp", "portfolio", "photo", "certification", "description")),
+            )
+            for step, keywords in error_groups:
+                if any(
+                    keyword in error.casefold()
+                    for error in errors
+                    for keyword in keywords
+                ):
+                    wizard_step = step
+                    break
             return render_template(
                 "edit_profile.html",
                 profile=profile,
                 categories=get_categories(),
                 subcategories=get_subcategories(values["category_slug"]),
+                wizard_step=wizard_step,
             )
 
         for field, value in values.items():
@@ -2207,6 +2355,7 @@ def edit_profile():
         profile=profile,
         categories=get_categories(),
         subcategories=get_subcategories(profile.category_slug),
+        wizard_step=1,
     )
 
 
@@ -2516,7 +2665,18 @@ def messages():
         ).count()
         participants.append({"user": participant, "latest": latest, "unread": unread})
 
-    return render_template("messages.html", participants=participants, conversation=None, conversation_messages=[])
+    favorite_profiles = Favorite.query.join(WorkerProfile).filter(
+        Favorite.client_id == current_user.id,
+        WorkerProfile.visible.is_(True),
+    ).order_by(Favorite.created_at.desc()).limit(12).all()
+
+    return render_template(
+        "messages.html",
+        participants=participants,
+        conversation=None,
+        conversation_messages=[],
+        favorite_profiles=favorite_profiles,
+    )
 
 
 @app.route("/client/messages/<int:user_id>", methods=["GET", "POST"])
@@ -2612,11 +2772,17 @@ def conversation(user_id):
         ).count()
         participants.append({"user": listed_user, "latest": latest, "unread": unread})
 
+    favorite_profiles = Favorite.query.join(WorkerProfile).filter(
+        Favorite.client_id == current_user.id,
+        WorkerProfile.visible.is_(True),
+    ).order_by(Favorite.created_at.desc()).limit(12).all()
+
     return render_template(
         "messages.html",
         participants=participants,
         conversation=participant,
         conversation_messages=conversation_messages,
+        favorite_profiles=favorite_profiles,
     )
 
 

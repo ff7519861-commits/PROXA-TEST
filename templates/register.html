@@ -1,46 +1,67 @@
 {% extends "base.html" %}
 {% block title %}Créer un compte · Proxa{% endblock %}
+{% block body_class %}auth-flow-body{% endblock %}
 {% block content %}
-<section class="page-shell form-page">
-  <div class="form-intro">
-    <span class="form-icon" aria-hidden="true">✦</span>
-    <div>
-  <p class="eyebrow">Rejoins la communauté</p>
-  <h1>Créer un compte</h1>
-      <p class="form-lead">Un compte pour trouver des services ou faire découvrir ton savoir-faire.</p>
-    </div>
-  </div>
-  {% if config.PROXA_TEST_MODE %}
-    <aside class="test-notice" aria-label="Conditions de la version d’essai">
-      <strong>Version d’essai de Proxa</strong>
-      <p>Ton nom et ton adresse e-mail seront stockés dans l’environnement de test. Les profils professionnels que tu choisis de publier et les messages envoyés pourront être visibles par d’autres testeurs. N’utilise pas un mot de passe que tu réutilises ailleurs et ne saisis aucune information confidentielle. Les données de test peuvent être supprimées à la fin de l’essai.</p>
-      <p>Le téléversement de pièces d’identité est désactivé pendant ce test.</p>
-    </aside>
-  {% endif %}
-  <form method="post" class="form">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <fieldset>
-      <legend>Je suis</legend>
-      <label class="choice"><input type="radio" name="role" value="client" {{ 'checked' if role == 'client' }}> <span><strong>Je cherche un professionnel</strong><small>Parcourir les profils et demander une prestation.</small></span></label>
-      <label class="choice"><input type="radio" name="role" value="worker" {{ 'checked' if role == 'worker' }}> <span><strong>Je propose mes services</strong><small>Créer un profil public et accéder aussi à l’espace client.</small></span></label>
-    </fieldset>
-    <label>Nom
-      <input name="name" autocomplete="name" maxlength="100" required value="{{ request.form.get('name', '') }}">
-    </label>
-    <label>Adresse e-mail
-      <input name="email" type="email" autocomplete="email" maxlength="255" required value="{{ request.form.get('email', '') }}">
-    </label>
-    <label>Mot de passe (8 caractères minimum)
-      <input name="password" type="password" autocomplete="new-password" minlength="8" required>
-    </label>
+<section class="auth-flow-page">
+  <div class="auth-form-card auth-register-card" data-register-stepper data-show-account-step="{{ 'true' if show_account_step else 'false' }}">
+    <a class="auth-back-link" href="{{ url_for('login') }}" aria-label="Retour à l’accueil">←</a>
+    <a class="auth-brand" href="{{ url_for('login') }}">
+      <img src="{{ url_for('static', filename='proxa-mark.svg') }}" width="54" height="54" alt="">
+      <span><strong>PROXA</strong><small>Connectez · Trouvez · Évoluez</small></span>
+    </a>
+    <p class="eyebrow" data-register-step-label>{{ 'Étape 2 sur 2' if show_account_step else 'Étape 1 sur 2' }}</p>
+    <h1 data-register-step-title>{{ 'Tes informations' if show_account_step else 'Créer un compte' }}</h1>
+    <p class="form-lead" data-register-step-description>{{ 'Crée ton compte pour continuer.' if show_account_step else 'Choisis ton profil pour continuer.' }}</p>
+
     {% if config.PROXA_TEST_MODE %}
-      <label class="checkbox-label">
-        <input type="checkbox" name="test_consent" required>
-        <span>J’ai compris qu’il s’agit d’une version d’essai et que mes données de test peuvent être supprimées.</span>
-      </label>
+      <aside class="test-notice" aria-label="Conditions de la version d’essai">
+        <strong>Version d’essai de Proxa</strong>
+        <p>Ton nom et ton adresse e-mail seront stockés dans l’environnement de test. Les profils professionnels que tu choisis de publier et les messages envoyés pourront être visibles par d’autres testeurs. N’utilise pas un mot de passe que tu réutilises ailleurs et ne saisis aucune information confidentielle. Les données de test peuvent être supprimées à la fin de l’essai.</p>
+        <p>Le téléversement de pièces d’identité est désactivé pendant ce test.</p>
+      </aside>
     {% endif %}
-    <button class="button primary form-submit" type="submit">Créer mon compte</button>
-  </form>
-  <p class="alt">Tu as déjà un compte ? <a href="{{ url_for('login') }}">Se connecter</a></p>
+
+    <form method="post" class="form auth-register-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <fieldset class="auth-role-step" data-role-step {{ 'hidden' if show_account_step }}>
+        <legend>Je suis</legend>
+        <label class="auth-role-choice">
+          <input type="radio" name="role" value="client" {{ 'checked' if role == 'client' }}>
+          <span class="auth-role-icon" aria-hidden="true">●●</span>
+          <span><strong>Je cherche un professionnel</strong><small>Trouvez facilement des services près de chez vous.</small></span>
+          <span class="auth-role-check" aria-hidden="true">✓</span>
+        </label>
+        <label class="auth-role-choice">
+          <input type="radio" name="role" value="worker" {{ 'checked' if role == 'worker' }}>
+          <span class="auth-role-icon" aria-hidden="true">▰</span>
+          <span><strong>Je propose mes services</strong><small>Développez votre activité sur PROXA.</small></span>
+          <span class="auth-role-check" aria-hidden="true">✓</span>
+        </label>
+        <button class="button primary form-submit" type="button" data-register-next>Suivant <span aria-hidden="true">→</span></button>
+        <p class="auth-switch">Déjà un compte ? <a href="{{ url_for('login', form=1) }}">Se connecter</a></p>
+      </fieldset>
+
+      <div class="auth-account-step" data-account-step {{ 'hidden' if not show_account_step }}>
+        <button class="auth-inline-back" type="button" data-register-back>← Modifier le type de profil</button>
+        <label>Nom
+          <input name="name" autocomplete="name" maxlength="100" required value="{{ request.form.get('name', '') }}">
+        </label>
+        <label>Adresse e-mail
+          <input name="email" type="email" autocomplete="email" maxlength="255" required value="{{ request.form.get('email', '') }}">
+        </label>
+        <label>Mot de passe (8 caractères minimum)
+          <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+        </label>
+        {% if config.PROXA_TEST_MODE %}
+          <label class="checkbox-label auth-consent">
+            <input type="checkbox" name="test_consent" required>
+            <span>J’ai compris qu’il s’agit d’une version d’essai et que mes données de test peuvent être supprimées.</span>
+          </label>
+        {% endif %}
+        <button class="button primary form-submit" type="submit">Continuer <span aria-hidden="true">→</span></button>
+        <p class="auth-switch">Tu as déjà un compte ? <a href="{{ url_for('login', form=1) }}">Se connecter</a></p>
+      </div>
+    </form>
+  </div>
 </section>
 {% endblock %}

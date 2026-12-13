@@ -7,7 +7,7 @@
   {% if bookings %}
     <div class="booking-list">
       {% for booking in bookings %}
-        <article class="booking-card">
+        <article class="booking-card" id="booking-{{ booking.id }}">
           <div>
             <h2><a href="{{ url_for('profil_travailleur', id=booking.worker.id) }}">{{ booking.worker.user.name }} · {{ booking.worker.trade_name }}</a></h2>
             <p>{{ format_datetime(booking.requested_for) }}</p>
