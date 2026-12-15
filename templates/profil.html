@@ -120,9 +120,12 @@
       {% else %}
         <a href="{{ url_for('login', next=url_for('profil_travailleur', id=travailleur.id)) }}" aria-label="Ajouter aux favoris">♡</a>
       {% endif %}
+      {% if current_user.is_authenticated and current_user.id == travailleur.user_id %}
       <button type="button" data-profile-menu-open aria-haspopup="dialog" aria-controls="profile-menu-dialog" aria-label="Ouvrir les paramètres du profil">⋮</button>
+      {% endif %}
     </div>
   </header>
+  {% if current_user.is_authenticated and current_user.id == travailleur.user_id %}
   <dialog class="profile-menu-dialog" id="profile-menu-dialog" data-profile-menu aria-labelledby="profile-menu-title">
     <div class="profile-menu-panel">
       <header class="profile-menu-header">
@@ -197,6 +200,7 @@
       </section>
     </div>
   </dialog>
+  {% endif %}
   <span class="share-status public-profile-share-status" data-share-status role="status" aria-live="polite"></span>
 
   <div class="public-profile-main">
